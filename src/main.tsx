@@ -2,5 +2,5 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 
 createRoot(document.getElementById('root')!).render(
-  <div className="p-4 text-[#e6d5b8] bg-[#121318] min-h-screen">¦ÇÂu¤ı®y¡G¯µªk´Ñ§½¡]M1 ¤ŞÀº°©¬[¡^</div>,
+  <div className="min-h-screen bg-[#121318] p-4 text-[#e6d5b8]">ç°ç‡¼ç‹åº§ï¼šç§˜æ³•æ£‹å±€ï¼ˆM1 å¼•æ“éª¨æ¶ï¼‰</div>,
 );

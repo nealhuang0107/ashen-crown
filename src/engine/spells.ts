@@ -169,6 +169,24 @@ function exposesKing(state: GameState, after: GameState, caster: Color): boolean
   return !kingInCheck(state.board, tickWeather(state.weather, opp(caster)), [], caster);
 }
 
+/**
+ * 國王防破格護欄：魔法不可讓施法者於同回合內直接擊殺敵王
+ * （例如擊退／摧毀擋線棋子造成敵王被攻擊，再於走棋步驟吃王）。
+ */
+function leavesEnemyKingCapturable(after: GameState, caster: Color): boolean {
+  return kingInCheck(after.board, after.weather, after.warhorn, opp(caster));
+}
+
+/** 位移／摧毀類魔法才套用「不可直接造成吃王」護欄；天氣類（含晴空萬里解圍）不在此限 */
+const GUARDED = new Set(['s_gale', 's_pyre', 's_scorch', 's_swap']);
+
+function castAllowed(state: GameState, cast: SpellCast, caster: Color): boolean {
+  const after = resolveSpell(state, cast, caster);
+  if (GUARDED.has(cast.cardId) && leavesEnemyKingCapturable(after, caster)) return false;
+  if (cast.cardId === 's_gale' || cast.cardId === 's_swap') return !exposesKing(state, after, caster);
+  return true;
+}
+
 export function isCastLegal(state: GameState, cast: SpellCast): boolean {
   if (state.status !== 'playing' || state.spellCast) return false;
   const me = state.turn;
@@ -181,10 +199,7 @@ export function isCastLegal(state: GameState, cast: SpellCast): boolean {
     (t) => t.zone === zone && ((t.square === a && t.square2 === b) || (cast.cardId === 's_swap' && t.square === b && t.square2 === a)),
   );
   if (!ok) return false;
-  if (cast.cardId === 's_gale' || cast.cardId === 's_swap') {
-    return !exposesKing(state, resolveSpell(state, cast, me), me);
-  }
-  return true;
+  return castAllowed(state, cast, me);
 }
 
 /** 目前行動方所有可施放的（卡牌 × 目標）組合 */
@@ -199,9 +214,7 @@ export function legalCasts(state: GameState): SpellCast[] {
     const card = getCard(cardId);
     if (!isSpellCard(card) || state.sides[me].mana < card.mana) continue;
     for (const target of rawTargets(state, cardId)) {
-      if (cardId === 's_gale' || cardId === 's_swap') {
-        if (exposesKing(state, resolveSpell(state, { cardId, target }, me), me)) continue;
-      }
+      if (!castAllowed(state, { cardId, target }, me)) continue;
       out.push({ cardId, target });
     }
   }

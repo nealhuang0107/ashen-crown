@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('­º­¶¥i¸ü¤J', async ({ page }) => {
+test('é¦–é å¯è¼‰å…¥', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('#root')).toContainText('¦ÇÂu¤ı®y');
+  await expect(page.locator('#root')).toContainText('ç°ç‡¼ç‹åº§');
 });

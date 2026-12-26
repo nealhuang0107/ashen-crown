@@ -173,7 +173,7 @@ export function chooseAction(state: GameState, config: AiConfig): AiAction {
   const total = Math.min(config.timeMs ?? 450, 480);
   const rng = createRng(config.seed ?? Math.floor(Math.random() * 2 ** 31));
   const hardDeadline = start + total;
-  let spell: SpellCast | null = null;
+  let spell: SpellCast | null;
   let s = state;
   const needRescue = legalMoves(state).length === 0;
   try {

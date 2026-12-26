@@ -143,7 +143,7 @@ describe('天氣卡：刺骨冰霜／蔽日濃霧／傾盆大雨', () => {
 
 describe('戰爭號角與天氣', () => {
   it('[v1.2-§3.7-5] 本回合完全解除冰霜與濃霧限制（含路徑經過濃霧的 2 格上限），回合結束後失效', () => {
-    let s = build([...K, 'wq@a1', 'wn@h2'], { weather: { A: { type: 'frost' }, B: { type: 'fog' } }, hand: { w: ['s_warhorn'] } });
+    let s = build(['wk@h1', 'bk@h6', 'wq@a1', 'wn@h2'], { weather: { A: { type: 'frost' }, B: { type: 'fog' } }, hand: { w: ['s_warhorn'] } });
     expect(to(s, 'a1')).toEqual(names(['a2', 'b1', 'b2']));
     s = cast(s, 's_warhorn', { square: 'a1' });
     expect(to(s, 'a1')).toContain(sq('a8'));

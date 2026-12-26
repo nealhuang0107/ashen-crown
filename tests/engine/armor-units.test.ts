@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { build, at, mv, sq } from './helpers';
-import { legalMoves, hasArmor, isInCheck } from '../../src/engine/rules';
+import { legalMoves, isInCheck } from '../../src/engine/rules';
 import { playMove, createGame, emptyLoadout } from '../../src/engine/game';
 import { defaultSpellDeck } from '../../src/engine/deck';
 import type { GameState } from '../../src/engine/types';

@@ -109,7 +109,7 @@ describe('s_swap 暗影換位', () => {
     expect(at(s, 'e4')).toMatchObject({ type: 'n' });
   });
   it('換位不會讓被牽制的己方棋子暴露王（換位後原格仍有己方棋子遮擋）', () => {
-    const s = build(['wk@e1', 'bk@a8', 'br@e8', 'wr@e3', 'wp@a2'], { hand: { w: ['s_swap'] } });
+    const s = build(['wk@e1', 'bk@h8', 'br@e8', 'wr@e3', 'wp@a2'], { hand: { w: ['s_swap'] } });
     expect(isCastLegal(s, { cardId: 's_swap', target: { square: sq('a2'), square2: sq('e3') } })).toBe(true);
     const after = cast(s, 's_swap', { square: 'e3', square2: 'a2' });
     expect(isInCheck(after)).toBe(false);
@@ -151,5 +151,37 @@ describe('國王防破格護欄', () => {
         expect([t.square, t.square2].some((q) => q === sq('e1') || q === sq('e8'))).toBe(false);
       }
     }
+  });
+});
+
+describe('國王防破格護欄：魔法不可於同回合造成可直接擊殺敵王的局面（開發假設，見回報）', () => {
+  it('衝擊印記擊退擋線棋子（暴露敵王）不可施放', () => {
+    // 白后 a4 → 黑王 e8，黑象 b5 擋線；擊退到 b6 會讓白后能直接吃王
+    const s = build(['wk@h1', 'bk@e8', 'wq@a4', 'bb@b5', 'bp@h7'], { hand: { w: ['s_gale'] } });
+    expect(isCastLegal(s, { cardId: 's_gale', target: { square: sq('b5') } })).toBe(false);
+    expect(legalCasts(s).some((c) => c.target.square === sq('b5'))).toBe(false);
+  });
+  it('烈焰焚燒／焦土審判摧毀擋線棋子造成暴露同樣不可', () => {
+    const s = build(['wk@h1', 'bk@e8', 'wr@e1', 'bp@e6'], { hand: { w: ['s_pyre'] } });
+    expect(isCastLegal(s, { cardId: 's_pyre', target: { square: sq('e6') } })).toBe(false);
+    const s2 = build(['wk@h1', 'bk@e8', 'wr@e1', 'bq@e6'], { hand: { w: ['s_scorch'] }, mana: { w: 6 } });
+    expect(legalCasts(s2)).toEqual([]);
+  });
+  it('一般不暴露敵王的施法不受影響', () => {
+    const s = build(['wk@h1', 'bk@e8', 'wr@a1', 'bp@e6'], { hand: { w: ['s_pyre'] } });
+    expect(isCastLegal(s, { cardId: 's_pyre', target: { square: sq('e6') } })).toBe(true);
+  });
+});
+
+describe('護欄範圍', () => {
+  it('晴空萬里等天氣類不受吃王護欄限制（以保留魔法解圍）', () => {
+    const s = build(['wk@a1', 'br@h1', 'br@h2', 'wq@d5', 'bk@a8'], { weather: { C: { type: 'frost' } }, hand: { w: ['s_clear'] }, mana: { w: 1 } });
+    expect(isCastLegal(s, { cardId: 's_clear', target: {} })).toBe(true);
+  });
+  it('暗影換位把己方皇后／車換到可直接吃王的位置不可', () => {
+    const s = build(['wk@h1', 'bk@a8', 'wr@a2', 'wn@e4'], { hand: { w: ['s_swap'] } });
+    expect(isCastLegal(s, { cardId: 's_swap', target: { square: sq('a2'), square2: sq('e4') } })).toBe(true); // 車到 e4 不攻擊 a8
+    const s2 = build(['wk@h1', 'bk@a8', 'wr@e4', 'wn@a2'], { hand: { w: ['s_swap'] } });
+    expect(isCastLegal(s2, { cardId: 's_swap', target: { square: sq('a2'), square2: sq('e4') } })).toBe(false); // 車到 a2 對 a8
   });
 });

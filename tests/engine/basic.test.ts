@@ -33,7 +33,7 @@ describe('開局與回合流程', () => {
     const seq: [string, string][] = [['a2', 'a3'], ['a7', 'a6'], ['b2', 'b3'], ['b7', 'b6'], ['c2', 'c3'], ['c7', 'c6'],
       ['d2', 'd3'], ['d7', 'd6'], ['e2', 'e3'], ['e7', 'e6'], ['f2', 'f3'], ['f7', 'f6']];
     for (const [a, b] of seq) s = playMove(s, mv(a, b));
-    expect(s.sides.w.maxMana).toBe(7 > 6 ? 6 : 7);
+    expect(s.sides.w.maxMana).toBe(6);
     expect(s.sides.w.mana).toBe(6);
   });
   it('手牌上限 5：已滿則跳過抽牌，牌庫抽空不再抽也不扣血', () => {
