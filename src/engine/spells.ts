@@ -176,8 +176,9 @@ export function isCastLegal(state: GameState, cast: SpellCast): boolean {
   if (!isSpellCard(card)) return false;
   if (!state.sides[me].hand.includes(cast.cardId)) return false;
   if (state.sides[me].mana < card.mana) return false;
+  const { square: a, square2: b, zone } = cast.target;
   const ok = rawTargets(state, cast.cardId).some(
-    (t) => t.square === cast.target.square && t.square2 === cast.target.square2 && t.zone === cast.target.zone,
+    (t) => t.zone === zone && ((t.square === a && t.square2 === b) || (cast.cardId === 's_swap' && t.square === b && t.square2 === a)),
   );
   if (!ok) return false;
   if (cast.cardId === 's_gale' || cast.cardId === 's_swap') {
