@@ -85,9 +85,9 @@ describe('酒館（存檔層）', () => {
   });
   it('第 6 包保底：pityCounter=5 時第 3 張必為尚未擁有的傳說（存檔層串接引擎）', () => {
     const s = { ...defaultSave(), gold: 1000, pityCounter: 5 };
-    let rng = createRng(3);
+    const tail = createRng(8);
     let n = 0;
-    rng = () => (n++ < 4 ? 0.1 : createRng(8)());
+    const rng = () => (n++ < 4 ? 0.1 : tail());
     const r = buyPack(s, rng)!;
     expect(r.result.cards[2].rarity).toBe('legendary');
     expect(r.save.pityCounter).toBe(0);

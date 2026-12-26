@@ -25,3 +25,15 @@ npm run test:e2e   # Playwright（M3 才有實質案例；需先 npx playwright 
 - 抽換模型：`public/assets/models/README.md`。
 - E2E：`npx playwright install chromium` 後 `npm run test:e2e`（桌機 1280×800、iPad 1024×768 觸控模擬；使用 SwiftShader 軟體 WebGL）。
 - 截圖：`docs/screenshots/`（board / weather / hud / hud-casting）。
+
+## M3：收集循環、酒館與 PWA
+
+- 流程：主選單 → 酒館挑戰（5 位頭目依序解鎖、首勝奪卡）／自由對戰（入門 80、中階 110、高階 150 金幣）→ 對局結算（落敗 25、和局 40、3 回合內認輸 0）。
+- 牌組編隊：16 槽位＋統御 20 點＋10 張魔法驗證（`src/engine/deck.ts`）；不合法時「儲存」停用並顯示原因。HUD 統御顯示實際編隊。
+- 酒館：100 金幣一包，3 張翻牌動畫，重複卡折算，6 包傳說保底。
+- 存檔：`localStorage['ashen_crown_save_v1']`（`src/storage/saveStore.ts`）；版本遷移（v0→v1）、欄位修復、JSON 損毀回退（備份於 `ashen_crown_save_v1_corrupt`）、較新版本不覆寫。
+- 音效：`src/audio/soundEngine.ts` 程式合成；靜音時不建立任何音源（有 Vitest 驗證）。
+- PWA：`vite-plugin-pwa`（自動更新）、manifest、自製圖示（`scripts/make-icons.mjs` 產生）、Safe Area。
+- 啟動：開發 `npm run dev`（http://localhost:5173）；離線／PWA 驗證 `npm run build && npm run preview`（http://localhost:4173）。
+- E2E：`npm run test:e2e`（desktop／ipad／offline-desktop／offline-ipad 四個 project；離線測試會自動 build 並啟動 preview）。
+- 截圖：`docs/screenshots/`。

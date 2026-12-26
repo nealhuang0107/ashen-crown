@@ -10,7 +10,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/apple-touch-icon.png', 'assets/models/manifest.json'],
+      includeAssets: ['icons/apple-touch-icon.png'],
       manifest: {
         name: '灰燼王座：秘法棋局',
         short_name: '灰燼王座',

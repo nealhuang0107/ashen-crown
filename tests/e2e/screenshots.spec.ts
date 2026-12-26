@@ -1,5 +1,5 @@
-import { test } from '@playwright/test';
-import { clickSquare, startGame } from './helpers';
+import { test, expect } from '@playwright/test';
+import { clickSquare, seedSave, startGame } from './helpers';
 
 test('截圖：棋盤、天氣、HUD', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', '截圖僅於桌機專案產生');
@@ -34,4 +34,44 @@ test('截圖：棋盤、天氣、HUD', async ({ page }, info) => {
   await clickSquare(page, 'b1');
   await page.waitForTimeout(1200);
   await page.screenshot({ path: 'docs/screenshots/hud.png' });
+});
+
+test('截圖：戰役、編隊、酒館、圖鑑', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', '截圖僅於桌機專案產生');
+  await seedSave(page, {
+    gold: 520,
+    defeatedOpponents: ['baren', 'erin'],
+    collection: { s_frost: 2, s_fog: 1, s_clear: 2, s_aegis: 2, s_gale: 1, s_pyre: 1, s_gambit: 1, s_snare: 2, s_warhorn: 1, u_golem: 2, u_gryphon: 2, u_ranger: 1, u_pikeman: 3, u_vanguard: 2, u_sovereign: 1 },
+  });
+  await page.goto('/');
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: 'docs/screenshots/menu.png' });
+  await page.getByTestId('menu-campaign').click();
+  await page.screenshot({ path: 'docs/screenshots/campaign.png' });
+  await page.getByTestId('btn-back').click();
+  await page.getByTestId('menu-deck').click();
+  await page.getByTestId('slot-rook_a').click();
+  await page.getByTestId('unit-option-u_golem').click();
+  await page.getByTestId('slot-knight_b').click();
+  await page.getByTestId('unit-option-u_gryphon').click();
+  await page.getByTestId('slot-pawn_c').click();
+  await page.getByTestId('unit-option-u_vanguard').click();
+  await page.getByTestId('slot-king_e').click();
+  await page.getByTestId('unit-option-u_sovereign').click();
+  await page.getByTestId('slot-pawn_c').click();
+  await page.screenshot({ path: 'docs/screenshots/deck.png' });
+  await page.getByTestId('tab-spells').click();
+  await page.screenshot({ path: 'docs/screenshots/deck-spells.png' });
+  await page.getByTestId('btn-back').click();
+  await page.getByTestId('menu-tavern').click();
+  await page.getByTestId('buy-pack').click();
+  await expect(page.getByTestId('pack-card-2')).toHaveAttribute('data-revealed', 'true', { timeout: 10_000 });
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: 'docs/screenshots/tavern.png' });
+  await page.getByTestId('btn-back').click();
+  await page.getByTestId('menu-codex').click();
+  await page.getByTestId('codex-tab-units').click();
+  await page.screenshot({ path: 'docs/screenshots/codex.png' });
+  await page.getByTestId('codex-tab-weather').click();
+  await page.screenshot({ path: 'docs/screenshots/codex-weather.png' });
 });
