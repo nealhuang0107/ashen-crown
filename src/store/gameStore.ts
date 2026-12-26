@@ -2,8 +2,9 @@
 import { create } from 'zustand';
 import type { AiAction, AiConfig } from '../engine/ai';
 import { OPPONENTS, type OpponentConfig } from '../engine/opponents';
-import { createGame, emptyLoadout, playMove, playSpell, resign as engineResign } from '../engine/game';
-import { defaultSpellDeck } from '../engine/deck';
+import { createGame, playMove, playSpell, resign as engineResign } from '../engine/game';
+import { useMetaStore } from './metaStore';
+import type { BattleContext, Reward } from '../meta/progress';
 import { legalMoves, squareName, zoneOf } from '../engine/rules';
 import { legalCasts } from '../engine/spells';
 import { getCard } from '../engine/cards';
@@ -19,6 +20,10 @@ export interface AiBanner {
 export interface UiState {
   game: GameState | null;
   opponent: OpponentConfig | null;
+  playerLoadout: Loadout | null;
+  ctx: BattleContext | null;
+  reward: Reward | null;
+  settled: boolean;
   selected: number | null;
   selectedMoves: Move[];
   /** 手牌選取（檢視放大） */
@@ -36,7 +41,9 @@ export interface UiState {
   /** 每次對局遞增，用來丟棄過期的 AI 結果 */
   epoch: number;
 
-  newGame: (opponentIdx?: number, opts?: { seed?: number; playerLoadout?: Loadout }) => void;
+  newGame: (opponentIdx?: number, opts?: { seed?: number; playerLoadout?: Loadout; mode?: BattleContext['mode']; tier?: BattleContext['tier'] }) => void;
+  /** 對局結束後結算獎勵（每場只結算一次） */
+  settle: () => void;
   selectSquare: (sq: number) => void;
   inspect: (cardId: string | null) => void;
   beginCast: (cardId: string) => void;
@@ -108,15 +115,15 @@ export const useGameStore = create<UiState>((set, get) => {
   };
 
   return {
-    game: null, opponent: null, selected: null, selectedMoves: [], inspectCard: null, castingCard: null,
-    castOptions: [], swapFirst: null, aiThinking: false, aiBanner: null, log: '', quality: 'high', muted: false,
+    game: null, opponent: null, playerLoadout: null, ctx: null, reward: null, settled: false, selected: null, selectedMoves: [], inspectCard: null, castingCard: null,
+    castOptions: [], swapFirst: null, aiThinking: false, aiBanner: null, log: '', quality: useMetaStore.getState().save.settings.quality, muted: useMetaStore.getState().save.settings.muted,
     contextLost: false, epoch: 0,
 
     newGame: (opponentIdx = 0, opts = {}) => {
       const opponent = OPPONENTS[opponentIdx];
-      const player = opts.playerLoadout ?? emptyLoadout(defaultSpellDeck());
+      const player = opts.playerLoadout ?? useMetaStore.getState().save.activeLoadout;
       const game = createGame({ white: player, black: opponent.loadout, seed: opts.seed ?? Math.floor(Math.random() * 2 ** 31) });
-      set({ game, opponent, ...clearSel(), aiThinking: false, aiBanner: null, epoch: get().epoch + 1, log: `對手：${opponent.name}` });
+      set({ game, opponent, playerLoadout: player, ctx: { mode: opts.mode ?? 'free', opponentId: opponent.id, tier: opts.tier }, reward: null, settled: false, ...clearSel(), aiThinking: false, aiBanner: null, epoch: get().epoch + 1, log: `對手：${opponent.name}` });
     },
 
     selectSquare: (sq) => {
@@ -176,9 +183,22 @@ export const useGameStore = create<UiState>((set, get) => {
       const g = get().game;
       if (g && g.status === 'playing') set({ game: engineResign(g, 'w'), ...clearSel(), epoch: get().epoch + 1, aiThinking: false });
     },
-    backToMenu: () => set({ game: null, opponent: null, ...clearSel(), epoch: get().epoch + 1, aiThinking: false }),
-    setQuality: (quality) => set({ quality }),
-    toggleMute: () => set((s) => ({ muted: !s.muted })),
+    settle: () => {
+      const { game, ctx, settled } = get();
+      if (!game || !ctx || settled || game.status === 'playing') return;
+      const reward = ctx.mode === 'free' ? null : useMetaStore.getState().settle(ctx, { winner: game.winner, status: game.status, fullmove: game.fullmove });
+      set({ settled: true, reward });
+    },
+    backToMenu: () => set({ game: null, opponent: null, ctx: null, ...clearSel(), epoch: get().epoch + 1, aiThinking: false }),
+    setQuality: (quality) => {
+      useMetaStore.getState().setSettings({ quality });
+      set({ quality });
+    },
+    toggleMute: () => {
+      const muted = !get().muted;
+      useMetaStore.getState().setSettings({ muted });
+      set({ muted });
+    },
     setContextLost: (contextLost) => set({ contextLost }),
   };
 });

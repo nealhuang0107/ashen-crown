@@ -3,10 +3,8 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { WeatherZone } from '../engine/types';
 import { zoneCenterZ } from './coords';
+import { zoneParticleCount } from './perf';
 
-/** 每個戰區的粒子預算：4 區 × 70 = 280 ≤ 300（規格 §6.3） */
-export const PARTICLES_PER_ZONE = 70;
-export const MAX_PARTICLES = PARTICLES_PER_ZONE * 4;
 
 const TINT: Record<WeatherZone['type'], string> = { frost: '#9fd8ff', fog: '#b7bcc4', rain: '#4a6fa5' };
 
@@ -27,7 +25,7 @@ function rnd(a: number, b: number) {
 }
 
 function Zone({ zone, type, eco }: { zone: number; type: WeatherZone['type']; eco: boolean }) {
-  const n = eco ? Math.floor(PARTICLES_PER_ZONE / 2) : PARTICLES_PER_ZONE;
+  const n = zoneParticleCount(eco);
   const z0 = zoneCenterZ(zone);
   const data = useMemo(() => {
     const verts = type === 'rain' ? 2 : 1;

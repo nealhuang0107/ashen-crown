@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+
+import { useMetaStore } from '../store/metaStore';
 import { useGameStore } from '../store/gameStore';
 import { OPPONENTS } from '../engine/opponents';
 import { CardView } from './CardView';
@@ -33,6 +35,12 @@ export function BattleHUD({ onResetView }: { onResetView: () => void }) {
   const { game, opponent } = s;
   const [weatherTip, setWeatherTip] = useState<number | null>(null);
   const casts = useMemo(() => (game ? legalCasts(game) : []), [game]);
+  const openCodex = useMetaStore((m) => m.openCodex);
+  const over0 = !!game && game.status !== 'playing';
+  const settle = s.settle;
+  useEffect(() => {
+    if (over0) settle();
+  }, [over0, settle]);
   if (!game || !opponent) return null;
   const me = game.sides.w, foe = game.sides.b;
   const myTurn = game.turn === 'w' && game.status === 'playing';
@@ -63,7 +71,7 @@ export function BattleHUD({ onResetView }: { onResetView: () => void }) {
             第 {game.fullmove} 回合・{over ? '對局結束' : game.turn === 'w' ? '你的回合' : '對手回合'}
           </div>
           <div className="opacity-80" data-testid="hud-phase">{phase}</div>
-          <div className="opacity-70">統御 {dominionUsed({})} / {COMMAND_CAP}・牌庫 {me.deck.length}</div>
+          <div className="opacity-70">統御 <span data-testid="hud-dominion">{dominionUsed(s.playerLoadout?.unitSlots ?? {})}</span> / {COMMAND_CAP}・牌庫 {me.deck.length}</div>
         </div>
         <div className="flex flex-wrap gap-1" data-testid="hud-weather">
           {game.weather.map((z, i) =>
@@ -103,7 +111,8 @@ export function BattleHUD({ onResetView }: { onResetView: () => void }) {
       <div className="pointer-events-auto absolute right-2 top-28 flex flex-col gap-1 text-xs">
         <button data-testid="btn-reset-view" className="rounded bg-[#1b1410]/90 px-2 py-1" onClick={onResetView}>重置視角</button>
         <button data-testid="btn-quality" className="rounded bg-[#1b1410]/90 px-2 py-1" onClick={() => s.setQuality(s.quality === 'high' ? 'eco' : 'high')}>畫質：{s.quality === 'high' ? '高' : '省電'}</button>
-        <button className="rounded bg-[#1b1410]/90 px-2 py-1" onClick={s.toggleMute}>音效：{s.muted ? '關' : '開'}</button>
+        <button data-testid="btn-codex" className="rounded bg-[#1b1410]/90 px-2 py-1" onClick={() => openCodex(true)}>圖鑑</button>
+        <button data-testid="btn-mute" className="rounded bg-[#1b1410]/90 px-2 py-1" onClick={s.toggleMute}>音效：{s.muted ? '關' : '開'}</button>
         <button data-testid="btn-resign" className="rounded bg-[#5a1410]/90 px-2 py-1" onClick={() => (over ? s.backToMenu() : s.resign())}>{over ? '選單' : '認輸'}</button>
       </div>
 
@@ -144,8 +153,13 @@ export function BattleHUD({ onResetView }: { onResetView: () => void }) {
           <div data-testid="result-overlay" className="flex flex-col items-center gap-3 rounded-lg bg-[#1b1410] p-6">
             <div className="text-3xl font-bold" style={{ color: game.winner === 'w' ? '#c89b3c' : '#8c1d18' }}>{result}</div>
             <div className="text-sm opacity-80">{reason[game.status]}</div>
+            {s.reward && (
+              <div data-testid="reward" className="text-center text-sm text-[#c89b3c]">
+                {s.reward.note}：+{s.reward.gold} 金幣{s.reward.unitCardId ? `，獲得【${getCard(s.reward.unitCardId).nameZh}】` : ""}
+              </div>
+            )}
             <div className="flex gap-2">
-              <button data-testid="btn-rematch" className="rounded bg-[#3b82f6] px-4 py-1" onClick={() => s.newGame(OPP_INDEX(opponent.id))}>再戰一局</button>
+              <button data-testid="btn-rematch" className="rounded bg-[#3b82f6] px-4 py-1" onClick={() => s.newGame(OPP_INDEX(opponent.id), { mode: s.ctx?.mode, tier: s.ctx?.tier })}>再戰一局</button>
               <button className="rounded bg-[#121318] px-4 py-1" onClick={s.backToMenu}>返回選單</button>
             </div>
           </div>

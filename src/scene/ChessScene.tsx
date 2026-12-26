@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -11,6 +11,7 @@ import { BoardMesh, Candles, type Highlight } from './BoardMesh';
 import { PieceModel } from './PieceModel';
 import { WeatherEffects } from './WeatherEffects';
 import { squareToWorld } from './coords';
+import { dprFor, shadowsFor } from './perf';
 
 const CAST_COLOR: Record<string, string> = {
   s_frost: '#7fd6ff', s_fog: '#aab4c0', s_rain: '#4f7fd8', s_gale: '#c24bd1', s_swap: '#c24bd1', s_snare: '#a64bd1',
@@ -56,6 +57,28 @@ function PieceNode({ piece, sq, armored, selected, onSquare }: { piece: Piece; s
           <meshStandardMaterial color="#a64bd1" emissive="#a64bd1" emissiveIntensity={1.2} />
         </mesh>
       )}
+    </group>
+  );
+}
+
+/** 被吃棋子的捕獲動畫：縮小、上浮、旋轉後消失 */
+function Ghost({ piece, sq, onDone }: { piece: Piece; sq: number; onDone: () => void }) {
+  const ref = useRef<THREE.Group>(null);
+  const t0 = useRef<number | null>(null);
+  const [x, , z] = squareToWorld(sq);
+  useFrame(({ clock }) => {
+    const g = ref.current;
+    if (!g) return;
+    t0.current ??= clock.elapsedTime;
+    const k = Math.min(1, (clock.elapsedTime - t0.current) / 0.55);
+    g.scale.setScalar(Math.max(0.001, 1 - k));
+    g.position.y = k * 0.9;
+    g.rotation.y = k * 6;
+    if (k >= 1) onDone();
+  });
+  return (
+    <group ref={ref} position={[x, 0, z]} raycast={() => null}>
+      <PieceModel piece={piece} />
     </group>
   );
 }
@@ -116,6 +139,19 @@ function Contents({ resetTick }: { resetTick: number }) {
   const { selected, selectedMoves, castingCard, castOptions, swapFirst, aiBanner, quality } = useGameStore();
   const selectSquare = useGameStore((s) => s.selectSquare);
   const eco = quality === 'eco';
+  const epoch = useGameStore((s) => s.epoch);
+  const prev = useRef<{ epoch: number; map: Map<number, { piece: Piece; sq: number }> } | null>(null);
+  const [ghosts, setGhosts] = useState<{ piece: Piece; sq: number }[]>([]);
+  useEffect(() => {
+    const cur = new Map<number, { piece: Piece; sq: number }>();
+    game.board.forEach((p, sq) => p && cur.set(p.id, { piece: p, sq }));
+    const pv = prev.current;
+    if (pv && pv.epoch === epoch) {
+      const gone = [...pv.map.values()].filter((x) => !cur.has(x.piece.id));
+      if (gone.length) setGhosts((g) => [...g, ...gone]);
+    } else setGhosts([]);
+    prev.current = { epoch, map: cur };
+  }, [game, epoch]);
 
   const highlights = useMemo(() => {
     const h = new Map<number, Highlight>();
@@ -172,6 +208,9 @@ function Contents({ resetTick }: { resetTick: number }) {
           onSquare={selectSquare}
         />
       ))}
+      {ghosts.map((g) => (
+        <Ghost key={g.piece.id} piece={g.piece} sq={g.sq} onDone={() => setGhosts((all) => all.filter((x) => x !== g))} />
+      ))}
       <WeatherEffects weather={game.weather} eco={eco} />
       <Bridge resetTick={resetTick} />
     </>
@@ -183,8 +222,8 @@ export function ChessScene({ resetTick }: { resetTick: number }) {
   const setContextLost = useGameStore((s) => s.setContextLost);
   return (
     <Canvas
-      shadows={quality === 'high' ? 'variance' : false}
-      dpr={quality === 'high' ? [1, 2] : [1, 1.25]}
+      shadows={shadowsFor(quality) ? 'variance' : false}
+      dpr={dprFor(quality)}
       camera={{ position: [0, 10, 11.1], fov: 40, near: 0.1, far: 80 }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       style={{ touchAction: 'none' }}
