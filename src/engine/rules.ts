@@ -311,12 +311,18 @@ export function legalMoves(state: GameState, color: Color = state.turn): Move[] 
   // 走棋後對手回合進行時的天氣：對手施放的天氣已在其回合開始結算
   const after = tickWeather(state.weather, opp(color));
   const necroUsed = state.sides[color].necroUsed;
+  // v1.3 §3.8 統一護欄：施法後的同回合走棋，不可直接吃掉無護甲的敵方國王（持甲領主仍可攻擊破盾）
+  const noKingCapture = state.spellCast && color === state.turn;
   for (let i = 0; i < 64; i++) {
     const p = state.board[i];
     if (!p || p.color !== color) continue;
     pseudo.length = 0;
     genMoves(state.board, state.weather, state.warhorn, i, pseudo);
     for (const m of pseudo) {
+      if (noKingCapture) {
+        const t = state.board[m.to];
+        if (t && t.type === 'k' && !t.hasBaseArmor) continue;
+      }
       const res = resolveMove(state.board, state.weather, m, necroUsed);
       if (kingInCheck(res.board, after, [], color)) continue;
       out.push({ from: m.from, to: m.to, kind: m.kind });

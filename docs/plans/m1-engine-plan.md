@@ -1,6 +1,6 @@
 # Milestone 1 計畫：核心引擎與單元測試
 
-依規格書 v1.2（`docs/spec/ashen-crown-design-v1.2.md`）§3～§8 的引擎部分，TDD 進行。
+依規格書 v1.2（`docs/spec/ashen-crown-design-v1.3.md`）§3～§8 的引擎部分，TDD 進行。
 
 1. 骨架：Vite + React + TS strict + Tailwind + Vitest + Playwright + ESLint/Prettier。
 2. `src/engine/`（零 React/Three 依賴，ESLint `no-restricted-imports` 強制）：

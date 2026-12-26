@@ -1,6 +1,6 @@
 # 灰燼王座：秘法棋局（Ashen Crown: Arcane Gambit）
 
-規格書：`docs/spec/ashen-crown-design-v1.2.md`；M1 計畫：`docs/plans/m1-engine-plan.md`。
+規格書：`docs/spec/ashen-crown-design-v1.3.md`；M1 計畫：`docs/plans/m1-engine-plan.md`。
 
 ```
 npm run dev        # Vite 開發伺服器
