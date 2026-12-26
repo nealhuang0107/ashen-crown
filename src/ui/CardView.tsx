@@ -17,7 +17,7 @@ export function CardView({
       type="button"
       data-testid={testId}
       onClick={onClick}
-      className={`relative flex shrink-0 flex-col rounded-md text-left transition-transform ${big ? 'h-64 w-44 p-3' : 'h-28 w-20 p-1.5 sm:h-36 sm:w-24'} ${selected ? '-translate-y-2' : ''} ${disabled ? 'opacity-55' : ''}`}
+      className={`relative flex shrink-0 flex-col rounded-md text-left transition-transform ${big ? 'h-64 w-44 p-3' : 'h-28 w-[68px] p-1 sm:h-36 sm:w-24 sm:p-1.5'} ${selected ? '-translate-y-2' : ''} ${disabled ? 'opacity-55' : ''}`}
       style={{
         background: 'linear-gradient(160deg,#e6d5b8,#cdb78f)', color: '#1b1410', border: `3px solid ${r.border}`,
         boxShadow: selected ? '0 0 14px #c89b3c' : '0 2px 6px #000a',

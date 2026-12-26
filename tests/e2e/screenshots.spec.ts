@@ -75,3 +75,19 @@ test('截圖：戰役、編隊、酒館、圖鑑', async ({ page }, info) => {
   await page.getByTestId('codex-tab-weather').click();
   await page.screenshot({ path: 'docs/screenshots/codex-weather.png' });
 });
+
+test('截圖：iPhone 直向 390×844（對局 5 張手牌＋3 個天氣、施法目標選取）', async ({ page }, info) => {
+  test.skip(info.project.name !== 'iphone', '僅 iphone 專案');
+  await startGame(page, 'baren');
+  await page.evaluate(() => {
+    const st = (window as never as { __ashenStore: { getState: () => { game: Record<string, unknown> & { sides: { w: Record<string, unknown> } } }; setState: (p: unknown) => void } }).__ashenStore;
+    const g = st.getState().game;
+    st.setState({ game: { ...g, weather: [null, { type: 'fog', turnsLeft: 3, caster: 'w' }, { type: 'frost', turnsLeft: 2, caster: 'b' }, { type: 'rain', turnsLeft: 3, caster: 'b' }], sides: { ...g.sides, w: { ...g.sides.w, hand: ['s_aegis', 's_frost', 's_scorch', 's_clear', 's_gale'], mana: 6, maxMana: 6 } } } });
+  });
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: 'docs/screenshots/iphone-battle.png' });
+  await page.getByTestId('hand-card-s_aegis').click();
+  await page.getByTestId('btn-cast').click();
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: 'docs/screenshots/iphone-casting.png' });
+});

@@ -28,7 +28,7 @@ export function CampaignScreen() {
             >
               <div>
                 <div className="font-semibold">{i + 1}. {o.name} {done && <span className="text-[#c89b3c]">✔ 已擊敗</span>}</div>
-                <div className="text-xs opacity-70">{o.title}・難度 {stars(o.depth)}・{unlocked ? '' : '🔒 擊敗上一位後解鎖'}</div>
+                <div className="text-xs opacity-70">{[o.title, `難度 ${stars(o.depth)}`, unlocked ? '' : '🔒 擊敗上一位後解鎖'].filter(Boolean).join('・')}</div>
               </div>
               <div className="text-right text-xs">
                 <div>{done ? `重複勝場 ${o.repeatWinGold} 金幣` : `首勝：${getCard(o.firstWinUnit).nameZh} ×1 ＋ ${o.firstWinGold} 金幣`}</div>

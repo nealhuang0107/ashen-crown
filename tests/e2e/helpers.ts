@@ -28,7 +28,7 @@ export async function startGame(page: Page, opp = 'baren') {
   await page.goto('/');
   await page.getByTestId('menu-campaign').click();
   await page.getByTestId(`opp-${opp}`).click();
-  await expect(page.locator('canvas')).toBeVisible();
+  await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
   await page.waitForFunction(() => !!(window as never as Record<string, unknown>).__ashenProject);
 }
 

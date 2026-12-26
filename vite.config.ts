@@ -29,7 +29,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,json,webmanifest,glb}'],
+        // png 與 webmanifest 由外掛（manifest 圖示、includeAssets）加入，這裡不再 glob，避免預快取清單重複
+        globPatterns: ['**/*.{js,css,html,svg,json,glb}'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,

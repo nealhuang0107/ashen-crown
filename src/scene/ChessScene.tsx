@@ -11,7 +11,7 @@ import { BoardMesh, Candles, type Highlight } from './BoardMesh';
 import { PieceModel } from './PieceModel';
 import { WeatherEffects } from './WeatherEffects';
 import { squareToWorld } from './coords';
-import { dprFor, shadowsFor } from './perf';
+import { CAMERA_FOV, CAMERA_OFFSET, CAMERA_TARGET, cameraDistanceScale, dprFor, shadowsFor } from './perf';
 
 const CAST_COLOR: Record<string, string> = {
   s_frost: '#7fd6ff', s_fog: '#aab4c0', s_rain: '#4f7fd8', s_gale: '#c24bd1', s_swap: '#c24bd1', s_snare: '#a64bd1',
@@ -101,8 +101,21 @@ function Env() {
 
 /** 供 e2e 與除錯：把棋格投影成螢幕座標 */
 function Bridge({ resetTick }: { resetTick: number }) {
-  const { camera, gl } = useThree();
+  const { camera, gl, size } = useThree();
   const controls = useRef<OrbitControlsImpl>(null);
+  // 依長寬比拉遠鏡頭，確保直向視窗也能完整看到 8 欄；resize 時重新套用並記錄為「重置視角」基準
+  const scale = cameraDistanceScale(size.width / size.height);
+  useEffect(() => {
+    camera.position.set(CAMERA_TARGET[0] + CAMERA_OFFSET[0] * scale, CAMERA_TARGET[1] + CAMERA_OFFSET[1] * scale, CAMERA_TARGET[2] + CAMERA_OFFSET[2] * scale);
+    camera.lookAt(...CAMERA_TARGET);
+    camera.updateProjectionMatrix();
+    const c = controls.current;
+    if (c) {
+      c.target.set(...CAMERA_TARGET);
+      c.update();
+      c.saveState();
+    }
+  }, [camera, scale]);
   useEffect(() => {
     const w = window as unknown as Record<string, unknown>;
     w.__ashenProject = (sq: number) => {
@@ -127,14 +140,17 @@ function Bridge({ resetTick }: { resetTick: number }) {
       minPolarAngle={THREE.MathUtils.degToRad(15)}
       maxPolarAngle={THREE.MathUtils.degToRad(65)}
       minDistance={6}
-      maxDistance={18}
+      maxDistance={Math.max(18, 14 * scale * 1.3)}
       touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
-      target={[0, 0, 2.1]}
+      target={CAMERA_TARGET}
     />
   );
 }
 
 function Contents({ resetTick }: { resetTick: number }) {
+  const size = useThree((t) => t.size);
+  // 霧的距離需隨鏡頭拉遠（直向視窗）等比例放大，否則整個棋盤會被霧吞掉
+  const camScale = cameraDistanceScale(size.width / size.height);
   const game = useGameStore((s) => s.game)!;
   const { selected, selectedMoves, castingCard, castOptions, swapFirst, aiBanner, quality } = useGameStore();
   const selectSquare = useGameStore((s) => s.selectSquare);
@@ -180,7 +196,7 @@ function Contents({ resetTick }: { resetTick: number }) {
   return (
     <>
       <color attach="background" args={['#0b0908']} />
-      <fog attach="fog" args={['#0b0908', 16, 34]} />
+      <fog attach="fog" args={['#0b0908', 16 * camScale, 34 * camScale]} />
       <Env />
       <hemisphereLight args={['#2a3350', '#120d09', 0.5]} />
       <directionalLight
@@ -224,7 +240,7 @@ export function ChessScene({ resetTick }: { resetTick: number }) {
     <Canvas
       shadows={shadowsFor(quality) ? 'variance' : false}
       dpr={dprFor(quality)}
-      camera={{ position: [0, 10, 11.1], fov: 40, near: 0.1, far: 80 }}
+      camera={{ position: [CAMERA_TARGET[0] + CAMERA_OFFSET[0], CAMERA_TARGET[1] + CAMERA_OFFSET[1], CAMERA_TARGET[2] + CAMERA_OFFSET[2]], fov: CAMERA_FOV, near: 0.1, far: 200 }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       style={{ touchAction: 'none' }}
       onCreated={({ gl }) => {

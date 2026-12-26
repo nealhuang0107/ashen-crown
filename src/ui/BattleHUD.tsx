@@ -89,7 +89,7 @@ export function BattleHUD({ onResetView }: { onResetView: () => void }) {
       </div>
 
       {/* 中央提示 */}
-      <div className="flex flex-1 flex-col items-center justify-start gap-2 pt-2">
+      <div className="relative flex min-h-0 flex-1 flex-col items-center justify-start gap-2 pt-2">
         {check && !game.rescueAvailable && (
           <div data-testid="banner-check" className="rounded bg-[#8c1d18] px-4 py-1 text-lg font-bold">將軍！</div>
         )}
@@ -105,27 +105,26 @@ export function BattleHUD({ onResetView }: { onResetView: () => void }) {
           </div>
         )}
         {s.contextLost && <div className="rounded bg-[#8c1d18] px-3 py-1 text-sm">WebGL 已中斷，請重新整理頁面或切換為省電畫質</div>}
-      </div>
-
-      {/* 右側按鈕 */}
-      <div className="pointer-events-auto absolute right-2 top-28 flex flex-col gap-1 text-xs">
+      {/* 右側按鈕：位於 HUD 下方的中間層，自動跟隨 HUD 高度，不會與頂部 HUD 重疊 */}
+      <div className="pointer-events-auto absolute right-2 top-2 z-[1] flex flex-col gap-1 text-xs">
         <button data-testid="btn-reset-view" className="rounded bg-[#1b1410]/90 px-2 py-1" onClick={onResetView}>重置視角</button>
         <button data-testid="btn-quality" className="rounded bg-[#1b1410]/90 px-2 py-1" onClick={() => s.setQuality(s.quality === 'high' ? 'eco' : 'high')}>畫質：{s.quality === 'high' ? '高' : '省電'}</button>
         <button data-testid="btn-codex" className="rounded bg-[#1b1410]/90 px-2 py-1" onClick={() => openCodex(true)}>圖鑑</button>
         <button data-testid="btn-mute" className="rounded bg-[#1b1410]/90 px-2 py-1" onClick={s.toggleMute}>音效：{s.muted ? '關' : '開'}</button>
         <button data-testid="btn-resign" className="rounded bg-[#5a1410]/90 px-2 py-1" onClick={() => (over ? s.backToMenu() : s.resign())}>{over ? '選單' : '認輸'}</button>
       </div>
+      </div>
 
       {/* 戰況字幕 + 手牌列 */}
-      <div className="pointer-events-auto m-2 flex flex-col items-center gap-1">
+      <div className="pointer-events-auto m-2 flex w-[calc(100%-1rem)] max-w-full flex-col items-center gap-1">
         <div data-testid="hud-log" className="rounded bg-[#121318]/80 px-3 py-0.5 text-xs">{s.log || '　'}</div>
         {s.castingCard && (
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex items-center gap-2 rounded bg-[#121318]/90 px-3 py-1 text-xs shadow">
             <span>點選棋盤目標（{getCard(s.castingCard).nameZh}）</span>
             <button data-testid="btn-cancel-cast" className="rounded bg-[#1b1410] px-2 py-0.5" onClick={s.cancel}>取消</button>
           </div>
         )}
-        <div className="flex gap-2 overflow-x-auto px-2 pb-1 pt-3" data-testid="hand">
+        <div className="flex w-full max-w-full gap-1.5 overflow-x-auto px-1 pb-1 pt-3 sm:justify-center sm:gap-2" data-testid="hand">
           {me.hand.map((id, i) => (
             <CardView key={`${id}${i}`} cardId={id} testId={`hand-card-${id}`} selected={inspected === id || s.castingCard === id} disabled={!canCast(id)} onClick={() => s.inspect(inspected === id ? null : id)} />
           ))}
@@ -156,6 +155,7 @@ export function BattleHUD({ onResetView }: { onResetView: () => void }) {
             {s.reward && (
               <div data-testid="reward" className="text-center text-sm text-[#c89b3c]">
                 {s.reward.note}：+{s.reward.gold} 金幣{s.reward.unitCardId ? `，獲得【${getCard(s.reward.unitCardId).nameZh}】` : ""}
+                {s.reward.unitRefund > 0 ? `（招牌卡已達收藏上限，折算 +${s.reward.unitRefund} 金幣已含於總額）` : ""}
               </div>
             )}
             <div className="flex gap-2">

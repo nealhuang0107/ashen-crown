@@ -63,3 +63,21 @@ describe('效能護欄', () => {
     expect(shadowsFor('eco')).toBe(false);
   });
 });
+
+import { cameraDistanceScale, CAMERA_FOV } from '../../src/scene/perf';
+describe('[BUG-05] 鏡頭自適應', () => {
+  it('橫向視窗維持預設距離；直向視窗（iPhone 390×844）需拉遠至能容納 8 欄', () => {
+    expect(cameraDistanceScale(1280 / 800)).toBe(1);
+    expect(cameraDistanceScale(1024 / 768)).toBe(1);
+    const s = cameraDistanceScale(390 / 844);
+    expect(s).toBeGreaterThan(2);
+    // 以倍率換算後，近側邊緣的水平可視半寬 ≥ 棋盤半寬 5.4
+    const dist = Math.hypot(0, 10, 9) * s;
+    const halfWidthAtDist = dist * Math.tan((CAMERA_FOV * Math.PI) / 360) * (390 / 844);
+    expect(halfWidthAtDist).toBeGreaterThanOrEqual(5.4 * 1.15);
+  });
+  it('越窄倍率越大且單調', () => {
+    expect(cameraDistanceScale(0.4)).toBeGreaterThan(cameraDistanceScale(0.6));
+    expect(cameraDistanceScale(0.6)).toBeGreaterThan(cameraDistanceScale(0.9));
+  });
+});
