@@ -2,7 +2,7 @@
 import type { Cell, Color, GameEvent, GameState, Loadout, Move, Piece, SpellCast } from './types';
 import { MAX_MANA, SLOT_PIECE_TYPE, getCard, isUnitCard } from './cards';
 import { createRng, shuffle, type Rng } from './rng';
-import { drawCards, findKing, inCheckDuringEnemyTurn, isInCheck, legalMoves, opp, resolveMove, tickWeather } from './rules';
+import { drawCards, findKing, inCheckForMate, legalMoves, opp, resolveMove, tickWeather } from './rules';
 import { isCastLegal, legalCasts, resolveSpell } from './spells';
 
 /** 16 個固定槽位 → 棋盤欄位（col）與列（以白方為準，黑方鏡射列） */
@@ -147,7 +147,7 @@ export function refreshStatus(state: GameState): GameState {
   if (findKing(state.board, me) < 0) return { ...state, status: 'king_captured', winner: opp(me) };
   if (legalMoves(state).length === 0) {
     if (!state.spellCast && findRescueCasts(state).length > 0) return { ...state, rescueAvailable: true };
-    return isInCheck(state)
+    return inCheckForMate(state)
       ? { ...state, status: 'checkmate', winner: opp(me), rescueAvailable: false }
       : { ...state, status: 'stalemate', rescueAvailable: false };
   }
@@ -169,7 +169,7 @@ export function playSpell(state: GameState, cast: SpellCast): GameState {
   if (legalMoves(next).length === 0) {
     // 施放後仍無合法步：被將軍則判負（魔法解圍失敗），否則逼和
     const me = state.turn;
-    return inCheckDuringEnemyTurn(next.board, next.weather, me) || isInCheck(next)
+    return inCheckForMate(next, me)
       ? { ...next, status: 'checkmate', winner: opp(me), rescueAvailable: false }
       : { ...next, status: 'stalemate', rescueAvailable: false };
   }

@@ -3,7 +3,7 @@ import type { Cell, GameState, Move, SpellCast } from './types';
 import { HAND_LIMIT, getCard } from './cards';
 import { createRng, type Rng } from './rng';
 import { applyCast, applyMove, findRescueCasts } from './game';
-import { hasArmor, isInCheck, legalMoves, rowOf, colOf, weatherAt } from './rules';
+import { hasArmor, inCheckForMate, legalMoves, rowOf, colOf, weatherAt } from './rules';
 import { legalCasts } from './spells';
 
 export interface AiConfig {
@@ -81,6 +81,11 @@ function orderScore(state: GameState, m: Move): number {
   return sc;
 }
 
+/** 無合法步的終局評分（行動方視角）：將死 -MATE+ply，逼和 0；與 game.refreshStatus 判定一致 */
+export function terminalScore(state: GameState, ply: number): number {
+  return inCheckForMate(state) ? -MATE + ply : 0;
+}
+
 function negamax(state: GameState, depth: number, alpha: number, beta: number, ply: number, ctx: Ctx): number {
   if ((++ctx.nodes & 63) === 0 && performance.now() > ctx.deadline) throw new Timeout();
   if (state.status !== 'playing') {
@@ -88,7 +93,7 @@ function negamax(state: GameState, depth: number, alpha: number, beta: number, p
   }
   if (state.halfmoveClock >= 50) return 0;
   const moves = legalMoves(state);
-  if (moves.length === 0) return isInCheck(state) ? -MATE + ply : 0;
+  if (moves.length === 0) return terminalScore(state, ply);
   if (depth === 0) return evaluate(state);
   moves.sort((a, b) => orderScore(state, b) - orderScore(state, a));
   let best = -Infinity;
@@ -108,7 +113,7 @@ interface RootResult {
 
 function searchRoot(state: GameState, maxDepth: number, ctx: Ctx, rng: Rng): RootResult {
   const moves = legalMoves(state);
-  if (moves.length === 0) return { move: null, value: isInCheck(state) ? -MATE : 0 };
+  if (moves.length === 0) return { move: null, value: terminalScore(state, 0) };
   moves.sort((a, b) => orderScore(state, b) - orderScore(state, a));
   let best: RootResult = { move: moves[0], value: -Infinity };
   for (let d = 1; d <= maxDepth; d++) {

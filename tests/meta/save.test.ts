@@ -48,7 +48,8 @@ describe('存檔 ashen_crown_save_v1', () => {
       activeLoadout: { unitSlots: { pawn_a: 'u_gryphon' }, spellDeck: ['s_frost'] },
     });
     expect(fixed.gold).toBe(0);
-    expect(fixed.collection).toEqual({ u_gryphon: 2 });
+    expect(fixed.collection.u_gryphon).toBe(2);
+    expect(fixed.collection.zzz).toBeUndefined();
     expect(fixed.pityCounter).toBe(5);
     expect(fixed.defeatedOpponents).toEqual(['baren']);
     expect(fixed.settings).toEqual({ quality: 'high', muted: false });
@@ -82,7 +83,8 @@ describe('存檔 ashen_crown_save_v1', () => {
     expect(r.save.version).toBe(1);
     expect(r.save.gold).toBe(400);
     expect(r.save.defeatedOpponents).toEqual(['baren']);
-    expect(r.save.collection).toEqual({ s_frost: 2, s_gale: 1 });
+    expect(r.save.collection.s_frost).toBe(2);
+    expect(r.save.collection.s_gale).toBe(1);
   });
   it('更新版本（version > 1）不嘗試讀取、不覆寫、回傳預設', () => {
     const st = memoryStorage();

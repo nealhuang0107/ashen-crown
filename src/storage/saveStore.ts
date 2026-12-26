@@ -82,8 +82,8 @@ export function sanitize(input: Record<string, unknown>): SaveData {
     }
     out.collection = col;
   }
-  // 起始牌組成員至少保有（避免損毀後無牌可打）
-  if (Object.keys(out.collection).length === 0) out.collection = { ...STARTER_COLLECTION };
+  // 對 STARTER_COLLECTION 逐項取 max：玩家永遠至少擁有起始 10 張魔法卡，牌組修復後必為合法 10 張
+  for (const [id, n] of Object.entries(STARTER_COLLECTION)) out.collection[id] = Math.max(out.collection[id] ?? 0, n);
   const lo = isObj(input.activeLoadout) ? input.activeLoadout : {};
   const slots: Record<string, string | null> = Object.fromEntries(SLOT_KEYS.map((k) => [k, null]));
   if (isObj(lo.unitSlots)) {

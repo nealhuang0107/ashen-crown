@@ -304,6 +304,14 @@ export function isInCheck(state: GameState, color: Color = state.turn): boolean 
   return kingInCheck(state.board, state.weather, state.warhorn, color);
 }
 
+/**
+ * 無合法步時用於區分將死／逼和：目前被將軍，或依 v1.3 §3.8-4（敵方下一個 Start Phase
+ * 結算天氣後）受到將軍威脅。所有「無步可走」判定必須統一使用此函式。
+ */
+export function inCheckForMate(state: GameState, color: Color = state.turn): boolean {
+  return isInCheck(state, color) || inCheckDuringEnemyTurn(state.board, state.weather, color);
+}
+
 /** 目前行動方（或指定方）的所有合法走法 */
 export function legalMoves(state: GameState, color: Color = state.turn): Move[] {
   const out: Move[] = [];
