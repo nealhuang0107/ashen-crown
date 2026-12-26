@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "_comment": "unitId 或標準棋子 key（std_pawn/std_knight/std_bishop/std_rook/std_queen/std_king）→ glbUrl。glbUrl 為 null 或檔案不存在時，自動回退程式化 PBR 棋子。白方與黑方共用同一模型（材質由程式依陣營覆寫顏色可於 README 查看）。",
+  "models": {
+    "std_pawn": { "glbUrl": null, "scale": 1, "yOffset": 0, "rotationY": 0 },
+    "std_knight": { "glbUrl": null, "scale": 1, "yOffset": 0, "rotationY": 0 },
+    "std_bishop": { "glbUrl": null, "scale": 1, "yOffset": 0, "rotationY": 0 },
+    "std_rook": { "glbUrl": null, "scale": 1, "yOffset": 0, "rotationY": 0 },
+    "std_queen": { "glbUrl": null, "scale": 1, "yOffset": 0, "rotationY": 0 },
+    "std_king": { "glbUrl": null, "scale": 1, "yOffset": 0, "rotationY": 0 },
+    "u_vanguard": { "glbUrl": null, "scale": 1, "yOffset": 0, "rotationY": 0 },
+    "u_pikeman": { "glbUrl": null, "scale": 1, "yOffset": 0, "rotationY": 0 },
+    "u_assassin": { "glbUrl": null, "scale": 1, "yOffset": 0, "rotationY": 0 },
+    "u_gryphon": { "glbUrl": null, "scale": 1, "yOffset": 0, "rotationY": 0 },
+    "u_ranger": { "glbUrl": null, "scale": 1, "yOffset": 0, "rotationY": 0 },
+    "u_arcanist": { "glbUrl": null, "scale": 1, "yOffset": 0, "rotationY": 0 },
+    "u_golem": { "glbUrl": null, "scale": 1, "yOffset": 0, "rotationY": 0 },
+    "u_necromancer": { "glbUrl": null, "scale": 1, "yOffset": 0, "rotationY": 0 },
+    "u_matriarch": { "glbUrl": null, "scale": 1, "yOffset": 0, "rotationY": 0 },
+    "u_sovereign": { "glbUrl": null, "scale": 1, "yOffset": 0, "rotationY": 0 }
+  }
+}

@@ -119,3 +119,49 @@ describe('AI 施法展示', () => {
     void emptyLoadout;
   });
 });
+
+describe('完整對局：從開局打到勝負', () => {
+  it('玩家（隨機合法走法／偶爾施法）對 AI，經 store 操作直到對局結束', async () => {
+    const { legalMoves } = await import('../../src/engine/rules');
+    const { legalCasts } = await import('../../src/engine/spells');
+    const { createRng } = await import('../../src/engine/rng');
+    const rng = createRng(77);
+    st().newGame(0, { seed: 9 });
+    let turns = 0;
+    while (st().game!.status === 'playing' && turns++ < 400) {
+      const g = st().game!;
+      if (g.turn === 'w') {
+        const casts = legalCasts(g);
+        if (casts.length && rng() < 0.3) {
+          const c = casts[Math.floor(rng() * casts.length)];
+          st().beginCast(c.cardId);
+          if (st().castingCard) {
+            const t = c.target;
+            st().selectSquare(t.zone !== undefined ? t.zone * 16 : t.square!);
+            if (t.square2 !== undefined) st().selectSquare(t.square2);
+          }
+          if (st().game!.status !== 'playing') break;
+        }
+        const ms = legalMoves(st().game!);
+        if (ms.length === 0) {
+          // 魔法解圍情境：改施放可解圍的魔法
+          const rescue = (await import('../../src/engine/game')).findRescueCasts(st().game!)[0];
+          st().beginCast(rescue.cardId);
+          if (st().castingCard) st().selectSquare(rescue.target.zone !== undefined ? rescue.target.zone * 16 : rescue.target.square!);
+          const ms2 = legalMoves(st().game!);
+          if (ms2.length === 0) break;
+          st().selectSquare(ms2[0].from);
+          st().selectSquare(ms2[0].to);
+          await settle();
+          continue;
+        }
+        const m = ms[Math.floor(rng() * ms.length)];
+        st().selectSquare(m.from);
+        st().selectSquare(m.to);
+      }
+      await settle();
+    }
+    expect(st().game!.status).not.toBe('playing');
+    expect(['checkmate', 'stalemate', 'draw', 'king_captured']).toContain(st().game!.status);
+  }, 120000);
+});
