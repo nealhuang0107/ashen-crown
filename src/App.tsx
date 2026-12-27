@@ -7,18 +7,20 @@ import { DeckBuilder } from './ui/DeckBuilder';
 import { TavernPacks } from './ui/TavernPacks';
 import { CodexModal } from './ui/CodexModal';
 import { BattleHUD } from './ui/BattleHUD';
+import { useT } from './i18n';
 
 const ChessScene = lazy(() => import('./scene/ChessScene').then((m) => ({ default: m.ChessScene })));
 
 export function App() {
+  const { t } = useT();
   const inBattle = useGameStore((s) => s.game !== null);
   const screen = useMetaStore((s) => s.screen);
   const [resetTick, setReset] = useState(0);
   let body;
   if (inBattle) {
     body = (
-      <div className="relative h-full w-full overflow-hidden bg-[#0b0908]" data-testid="battlefield">
-        <Suspense fallback={<div className="p-4 text-[#e6d5b8]">載入 3D 場景…</div>}>
+      <div className="relative h-full w-full overflow-hidden bg-ac-bg" data-testid="battlefield">
+        <Suspense fallback={<div className="p-4 text-ac-parchment">{t('common.loading3d')}</div>}>
           <ChessScene resetTick={resetTick} />
         </Suspense>
         <BattleHUD onResetView={() => setReset((t) => t + 1)} />

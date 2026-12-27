@@ -31,7 +31,7 @@ describe('統御點數與兵種編隊', () => {
     expect(dominionUsed(over)).toBe(21);
     const r = validateUnitSlots(over, FULL);
     expect(r.ok).toBe(false);
-    expect(r.errors.join()).toMatch(/統御/);
+    expect(r.errors.map((e) => e.key)).toContain('deck.err.dominion');
   });
   it('槽位類型必須相符', () => {
     expect(validateUnitSlots(units({ pawn_a: 'u_gryphon' })).ok).toBe(false);

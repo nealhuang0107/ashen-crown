@@ -1,0 +1,64 @@
+/*
+ * 主題權杖（Design Tokens）— Phase 2B（Google Stitch 套版）只需修改此檔。
+ * UI 元件透過 Tailwind 工具類（bg-ac-panel、text-ac-gold…）或 var(--ac-*) 使用；
+ * 引擎（src/engine）、i18n（src/i18n）、3D 場景（src/scene）不得依賴此檔。
+ */
+:root {
+  /* 背景與表面 */
+  --ac-bg: #0b0908;
+  --ac-surface: #121318;
+  --ac-panel: #1b1410;
+  --ac-panel-hi: #2a1f17;
+  --ac-track: #2a2a30;
+  --ac-border-subtle: #444444;
+
+  /* 文字 */
+  --ac-parchment: #e6d5b8;
+  --ac-parchment-deep: #cdb78f;
+  --ac-ink: #1b1410;
+  --ac-text-danger: #ff6b5e;
+
+  /* 品牌色：古銅金框線、血紅封印、法印藍 */
+  --ac-gold: #c89b3c;
+  --ac-blood: #8c1d18;
+  --ac-blood-deep: #5a1410;
+  --ac-arcane: #3b82f6;
+  --ac-arcane-deep: #1e3a6e;
+  --ac-arcane-bg: #10172a;
+  --ac-arcane-bg-hi: #16203a;
+
+  /* 卡片稀有度邊框 */
+  --ac-rarity-common: #7a7f88;
+  --ac-rarity-rare: #3b82f6;
+  --ac-rarity-legendary: #c89b3c;
+
+  /* 字體：零外部請求的本機跨平台堆疊（拉丁／繁中／日／韓／越）。命名字型若本機已安裝即採用；絕不載入 CDN 字體。 */
+  --ac-font-serif: "Cinzel", "Noto Serif TC", "Noto Serif JP", "Noto Serif KR", "Be Vietnam Pro", Georgia, "Songti TC", "PMingLiU", "Hiragino Mincho ProN", "Yu Mincho", "Apple SD Gothic Neo", "Malgun Gothic", "Times New Roman", serif;
+  --ac-font-sans: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", "Be Vietnam Pro", "PingFang TC", "Hiragino Sans", "Malgun Gothic", "Microsoft JhengHei", "Yu Gothic", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* 形狀與陰影 */
+  --ac-radius-sm: 0.25rem;
+  --ac-radius-md: 0.375rem;
+  --ac-radius-lg: 0.5rem;
+  --ac-shadow-card: 0 2px 6px #000a;
+  --ac-shadow-glow: 0 0 14px var(--ac-gold);
+}
+
+@theme inline {
+  --color-ac-bg: var(--ac-bg);
+  --color-ac-surface: var(--ac-surface);
+  --color-ac-panel: var(--ac-panel);
+  --color-ac-panel-hi: var(--ac-panel-hi);
+  --color-ac-track: var(--ac-track);
+  --color-ac-parchment: var(--ac-parchment);
+  --color-ac-ink: var(--ac-ink);
+  --color-ac-danger: var(--ac-text-danger);
+  --color-ac-gold: var(--ac-gold);
+  --color-ac-blood: var(--ac-blood);
+  --color-ac-blood-deep: var(--ac-blood-deep);
+  --color-ac-arcane: var(--ac-arcane);
+  --color-ac-arcane-bg: var(--ac-arcane-bg);
+  --color-ac-arcane-bg-hi: var(--ac-arcane-bg-hi);
+  --font-serif: var(--ac-font-serif);
+  --font-sans: var(--ac-font-sans);
+}

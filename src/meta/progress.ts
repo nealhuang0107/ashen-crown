@@ -4,6 +4,7 @@ import { OPPONENTS, SKIRMISH_REWARD, LOSS_CONSOLATION_GOLD, DRAW_GOLD, type Oppo
 import { validateLoadout, validateSpellDeck, validateUnitSlots, autoFillSpellDeck, type ValidationResult } from '../engine/deck';
 import { openPack, type PackResult } from '../engine/packs';
 import type { Rng } from '../engine/rng';
+import { msg, type I18nMsg } from '../i18n/types';
 import type { SaveData } from '../storage/saveStore';
 
 export type Tier = 'easy' | 'normal' | 'hard';
@@ -18,11 +19,11 @@ export interface Reward {
   unitCardId: string | null;
   /** 獎勵單位已達收藏上限時折算的金幣（含於 gold） */
   unitRefund: number;
-  note: string;
+  /** 結構化獎勵說明（i18n key） */
+  note: I18nMsg;
 }
 
 export const TIER_POOL: Record<Tier, number[]> = { easy: [0, 1], normal: [2], hard: [3, 4] };
-export const TIER_LABEL: Record<Tier, string> = { easy: '入門', normal: '中階', hard: '高階' };
 
 export const oppIndex = (id: string) => OPPONENTS.findIndex((o) => o.id === id);
 
@@ -42,7 +43,7 @@ export type BattleResult = { winner: 'w' | 'b' | null; status: string; fullmove:
 /** 結算對局：回傳新存檔與獎勵。每場對局只應呼叫一次（由呼叫端保證）。 */
 export function settleBattle(save: SaveData, ctx: BattleContext, res: BattleResult): { save: SaveData; reward: Reward } {
   const s: SaveData = { ...save, collection: { ...save.collection }, defeatedOpponents: [...save.defeatedOpponents] };
-  const reward: Reward = { gold: 0, firstWin: false, unitCardId: null, unitRefund: 0, note: '' };
+  const reward: Reward = { gold: 0, firstWin: false, unitCardId: null, unitRefund: 0, note: msg('reward.draw') };
   const opp = OPPONENTS.find((o) => o.id === ctx.opponentId)!;
   if (res.winner === 'w') {
     if (ctx.mode === 'campaign') {
@@ -58,23 +59,23 @@ export function settleBattle(save: SaveData, ctx: BattleContext, res: BattleResu
           reward.unitRefund = REFUND_GOLD[getCard(opp.firstWinUnit).rarity];
           reward.gold += reward.unitRefund;
         }
-        reward.note = '首勝獎勵';
+        reward.note = msg('reward.firstWin');
       } else {
         reward.gold = opp.repeatWinGold;
-        reward.note = '重複勝場';
+        reward.note = msg('reward.repeat');
       }
     } else {
       reward.gold = SKIRMISH_REWARD[ctx.tier ?? 'easy'];
-      reward.note = '自由對戰勝場';
+      reward.note = msg('reward.skirmish');
     }
   } else if (res.winner === 'b') {
     // 完整對局落敗（非開局 3 回合內秒退）仍得 25 金幣
     const quick = res.status === 'resigned' && res.fullmove <= 3;
     reward.gold = quick ? 0 : LOSS_CONSOLATION_GOLD;
-    reward.note = quick ? '開局秒退無獎勵' : '落敗鼓勵獎';
+    reward.note = msg(quick ? 'reward.quitEarly' : 'reward.loss');
   } else {
     reward.gold = DRAW_GOLD;
-    reward.note = '和局';
+    reward.note = msg('reward.draw');
   }
   s.gold += reward.gold;
   return { save: s, reward };
@@ -87,7 +88,7 @@ export function buyPack(save: SaveData, rng: Rng): { save: SaveData; result: Pac
     const result = openPack({ gold: save.gold, collection: save.collection, pityCounter: save.pityCounter }, rng);
     return { save: { ...save, gold: result.gold, collection: result.collection, pityCounter: result.pityCounter }, result };
   } catch {
-    return null; // 金幣不足
+    return null; // not enough gold
   }
 }
 

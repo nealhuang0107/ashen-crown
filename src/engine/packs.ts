@@ -35,7 +35,7 @@ export function openPack(
   input: { gold: number; collection: Record<string, number>; pityCounter: number },
   rng: Rng,
 ): PackResult {
-  if (input.gold < PACK_PRICE) throw new Error('金幣不足');
+  if (input.gold < PACK_PRICE) throw new Error('Not enough gold');
   let gold = input.gold - PACK_PRICE;
   const collection = { ...input.collection };
   const pityStart = input.pityCounter;

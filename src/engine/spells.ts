@@ -79,7 +79,7 @@ function addEvent(events: GameEvent[], e: GameEvent) {
 /** 直接結算魔法（不檢查魔力、手牌與王安全；呼叫端負責） */
 export function resolveSpell(state: GameState, cast: SpellCast, caster: Color): GameState {
   const card = getCard(cast.cardId);
-  if (!isSpellCard(card)) throw new Error('不是魔法卡');
+  if (!isSpellCard(card)) throw new Error('Not a spell card');
   const board = state.board.slice();
   let weather = state.weather;
   let warhorn = state.warhorn;

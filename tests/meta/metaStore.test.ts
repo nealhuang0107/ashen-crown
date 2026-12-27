@@ -22,7 +22,7 @@ describe('metaStore 持久化', () => {
     expect(m().buyPack()).not.toBeNull();
     expect(JSON.parse(st.getItem(SAVE_KEY)!).gold).toBeLessThanOrEqual(150);
     m().setSettings({ muted: true, quality: 'eco' });
-    expect(JSON.parse(st.getItem(SAVE_KEY)!).settings).toEqual({ quality: 'eco', muted: true });
+    expect(JSON.parse(st.getItem(SAVE_KEY)!).settings).toMatchObject({ quality: 'eco', muted: true });
     const r = m().applyLoadout(m().save.activeLoadout.unitSlots, m().save.activeLoadout.spellDeck.slice(0, 9));
     expect(r.ok).toBe(false);
   });

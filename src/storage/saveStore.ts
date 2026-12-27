@@ -3,6 +3,8 @@ import { ALL_CARDS, collectionLimit, getCard, isSpellCard, isUnitCard } from '..
 import { STARTER_COLLECTION, STARTER_GOLD, autoFillSpellDeck, validateUnitSlots } from '../engine/deck';
 import { OPPONENTS } from '../engine/opponents';
 import { SLOT_KEYS } from '../engine/game';
+import { detectLocale, isLocale } from '../i18n';
+import type { LocaleCode } from '../i18n/types';
 
 export const SAVE_KEY = 'ashen_crown_save_v1';
 export const CORRUPT_KEY = 'ashen_crown_save_v1_corrupt';
@@ -15,7 +17,17 @@ export interface SaveData {
   activeLoadout: { unitSlots: Record<string, string | null>; spellDeck: string[] };
   defeatedOpponents: string[];
   pityCounter: number;
-  settings: { quality: 'high' | 'eco'; muted: boolean };
+  settings: SaveSettings;
+}
+
+export type AnimationSpeed = 'normal' | 'fast';
+export interface SaveSettings {
+  quality: 'high' | 'eco';
+  muted: boolean;
+  /** v2.0：可選。缺失／非法時載入端回退 navigator.language 偵測值 */
+  locale?: LocaleCode;
+  /** v2.0：可選。缺失／非法一律視為 'normal' */
+  animationSpeed?: AnimationSpeed;
 }
 
 export interface StorageLike {
@@ -65,7 +77,7 @@ export function migrate(raw: unknown): Record<string, unknown> | null {
       defeatedOpponents: raw.defeatedOpponents ?? raw.beaten,
     };
   }
-  return null; // 未知（更新版本）存檔：不嘗試讀取，避免覆寫
+  return null; // unknown (newer) version: do not read, avoid overwriting
 }
 
 /** 逐欄位驗證修復，永遠回傳合法 SaveData */
@@ -93,7 +105,7 @@ export function sanitize(input: Record<string, unknown>): SaveData {
         try {
           if (isUnitCard(getCard(id))) slots[k] = id;
         } catch {
-          /* 未知卡牌：視為標準 */
+          /* unknown card: treat as standard */
         }
       }
     }
@@ -113,6 +125,9 @@ export function sanitize(input: Record<string, unknown>): SaveData {
     out.settings = {
       quality: input.settings.quality === 'eco' ? 'eco' : 'high',
       muted: input.settings.muted === true,
+      // 合法 locale 保留；非法值（如 fr、zh-CN）移除，由 loadSave 補上偵測值
+      ...(isLocale(input.settings.locale) ? { locale: input.settings.locale } : {}),
+      ...(input.settings.animationSpeed === 'fast' ? { animationSpeed: 'fast' as const } : {}),
     };
   }
   return out;
@@ -124,30 +139,37 @@ export interface LoadResult {
   status: 'ok' | 'fresh' | 'repaired' | 'corrupt' | 'future';
 }
 
-export function loadSave(storage: StorageLike): LoadResult {
+/** 補齊 v2 設定：locale 缺失／非法 → 偵測值；animationSpeed 缺失／非法 → 'normal' */
+export function withV2Settings(save: SaveData, detect: () => LocaleCode = detectLocale): SaveData {
+  const st = save.settings;
+  if (isLocale(st.locale) && (st.animationSpeed === 'normal' || st.animationSpeed === 'fast')) return save;
+  return { ...save, settings: { ...st, locale: isLocale(st.locale) ? st.locale : detect(), animationSpeed: st.animationSpeed === 'fast' ? 'fast' : 'normal' } };
+}
+
+export function loadSave(storage: StorageLike, detect: () => LocaleCode = detectLocale): LoadResult {
   let text: string | null;
   try {
     text = storage.getItem(SAVE_KEY);
   } catch {
-    return { save: defaultSave(), status: 'fresh' };
+    return { save: withV2Settings(defaultSave(), detect), status: 'fresh' };
   }
-  if (text === null) return { save: defaultSave(), status: 'fresh' };
+  if (text === null) return { save: withV2Settings(defaultSave(), detect), status: 'fresh' };
   let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch {
     safeSet(storage, CORRUPT_KEY, text);
-    return { save: defaultSave(), status: 'corrupt' };
+    return { save: withV2Settings(defaultSave(), detect), status: 'corrupt' };
   }
   const migrated = migrate(raw);
   if (!migrated) {
-    if (isObj(raw) && typeof raw.version === 'number' && raw.version > SAVE_VERSION) return { save: defaultSave(), status: 'future' };
+    if (isObj(raw) && typeof raw.version === 'number' && raw.version > SAVE_VERSION) return { save: withV2Settings(defaultSave(), detect), status: 'future' };
     safeSet(storage, CORRUPT_KEY, text);
-    return { save: defaultSave(), status: 'corrupt' };
+    return { save: withV2Settings(defaultSave(), detect), status: 'corrupt' };
   }
   const save = sanitize(migrated);
   const same = JSON.stringify(save) === JSON.stringify(migrated);
-  return { save, status: same ? 'ok' : 'repaired' };
+  return { save: withV2Settings(save, detect), status: same ? 'ok' : 'repaired' };
 }
 
 function safeSet(storage: StorageLike, k: string, v: string): boolean {

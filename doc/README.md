@@ -3,6 +3,8 @@
 | 路徑 | 內容 |
 |---|---|
 | [spec/ashen-crown-design-v1.3.md](spec/ashen-crown-design-v1.3.md) | 遊戲設計規格書 v1.3 |
+| [spec/ashen-crown-v2-design.md](spec/ashen-crown-v2-design.md) | v2.0 系統開發規格書（Phase 2A：五國語系＋3D 關節人形） |
+| [plans/v2-phase2a-plan.md](plans/v2-phase2a-plan.md) | v2.0 Phase 2A 實作計畫與決策紀錄 |
 | [plans/m1-engine-plan.md](plans/m1-engine-plan.md) | M1 引擎開發計畫 |
 | [dev/engine-and-milestones.md](dev/engine-and-milestones.md) | 引擎 API 速覽與 M1～M3 實作說明 |
 | [dev/M3-acceptance-notes.md](dev/M3-acceptance-notes.md) | M3 驗收備忘 |
@@ -12,6 +14,7 @@
 | [qa/screenshots/](qa/screenshots/) | QA 報告引用的截圖 |
 | [deploy/cloudflare-pages.md](deploy/cloudflare-pages.md) | Cloudflare Pages 部署步驟 |
 | [screenshots/](screenshots/) | 遊戲畫面截圖（由 Playwright `screenshots.spec.ts` 產生） |
+| [screenshots/v2/](screenshots/v2/) | v2.0 Phase 2A 截圖（五語系對局、3D 人形、移動／近戰／射擊／破甲） |
 
 ## 其他
 

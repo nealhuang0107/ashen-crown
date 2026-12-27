@@ -1,12 +1,15 @@
 @import "tailwindcss";
+@import "./styles/theme.css";
 
 html, body, #root { height: 100%; margin: 0; }
 body {
-  background: #0b0908;
-  font-family: "Noto Serif TC", "Songti TC", "PMingLiU", Georgia, serif;
+  background: var(--ac-bg);
+  font-family: var(--ac-font-serif);
   overscroll-behavior: none;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
 }
 canvas { display: block; touch-action: none; }
+/* 多語長字串保護：按鈕與標籤允許換行，避免溢位 */
+button { overflow-wrap: anywhere; }

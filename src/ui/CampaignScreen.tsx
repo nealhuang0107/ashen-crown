@@ -1,17 +1,18 @@
 import { OPPONENTS, SKIRMISH_REWARD, LOSS_CONSOLATION_GOLD } from '../engine/opponents';
-import { getCard } from '../engine/cards';
+import { useT } from '../i18n';
 import { useMetaStore } from '../store/metaStore';
 import { useGameStore } from '../store/gameStore';
 import { Frame } from './Frame';
-import { TIER_LABEL, isUnlocked, pickSkirmishOpponent, oppIndex, type Tier } from '../meta/progress';
+import { isUnlocked, pickSkirmishOpponent, oppIndex, type Tier } from '../meta/progress';
 import { sound } from '../audio/soundEngine';
 
 export function CampaignScreen() {
   const save = useMetaStore((s) => s.save);
   const newGame = useGameStore((s) => s.newGame);
+  const { t } = useT();
   const stars = (d: number) => '★'.repeat(d) + '☆'.repeat(3 - d);
   return (
-    <Frame title="酒館挑戰" testId="campaign-screen">
+    <Frame title={t('campaign.title')} testId="campaign-screen">
       <div className="flex flex-col gap-2">
         {OPPONENTS.map((o, i) => {
           const unlocked = isUnlocked(save, i);
@@ -24,36 +25,37 @@ export function CampaignScreen() {
               data-defeated={done}
               disabled={!unlocked}
               onClick={() => { sound.play('click'); newGame(i, { mode: 'campaign' }); }}
-              className="flex items-center justify-between gap-3 rounded border border-[#c89b3c]/50 bg-[#1b1410] px-4 py-3 text-left enabled:hover:bg-[#2a1f17] disabled:opacity-45"
+              className="flex items-center justify-between gap-3 rounded border border-ac-gold/50 bg-ac-panel px-4 py-3 text-left enabled:hover:bg-ac-panel-hi disabled:opacity-45"
             >
               <div>
-                <div className="font-semibold">{i + 1}. {o.name} {done && <span className="text-[#c89b3c]">✔ 已擊敗</span>}</div>
-                <div className="text-xs opacity-70">{[o.title, `難度 ${stars(o.depth)}`, unlocked ? '' : '🔒 擊敗上一位後解鎖'].filter(Boolean).join('・')}</div>
+                <div className="font-semibold">{i + 1}. {t(`opponents.${o.id}.name`)} {done && <span className="text-ac-gold">{t('campaign.defeated')}</span>}</div>
+                <div className="text-xs opacity-70">{[t(`opponents.${o.id}.title`), t('campaign.difficulty', { stars: stars(o.depth) }), unlocked ? '' : t('campaign.locked')].filter(Boolean).join('・')}</div>
+                <div className="mt-0.5 text-xs italic opacity-60">{t(`opponents.${o.id}.strategy`)}</div>
               </div>
               <div className="text-right text-xs">
-                <div>{done ? `重複勝場 ${o.repeatWinGold} 金幣` : `首勝：${getCard(o.firstWinUnit).nameZh} ×1 ＋ ${o.firstWinGold} 金幣`}</div>
+                <div>{done ? t('campaign.repeatWin', { gold: o.repeatWinGold }) : t('campaign.firstWin', { card: o.firstWinUnit, gold: o.firstWinGold })}</div>
               </div>
             </button>
           );
         })}
       </div>
-      <h3 className="mb-2 mt-6 font-bold text-[#c89b3c]">自由對戰</h3>
+      <h3 className="mb-2 mt-6 font-bold text-ac-gold">{t('campaign.skirmish')}</h3>
       <div className="flex flex-wrap gap-2">
-        {(['easy', 'normal', 'hard'] as Tier[]).map((t) => (
+        {(['easy', 'normal', 'hard'] as Tier[]).map((k) => (
           <button
-            key={t}
-            data-testid={`skirmish-${t}`}
-            className="rounded border border-[#3b82f6]/60 bg-[#10172a] px-4 py-2 text-sm hover:bg-[#16203a]"
+            key={k}
+            data-testid={`skirmish-${k}`}
+            className="rounded border border-ac-arcane/60 bg-ac-arcane-bg px-4 py-2 text-sm hover:bg-ac-arcane-bg-hi"
             onClick={() => {
-              const o = pickSkirmishOpponent(t, Math.random);
-              newGame(oppIndex(o.id), { mode: 'skirmish', tier: t });
+              const o = pickSkirmishOpponent(k, Math.random);
+              newGame(oppIndex(o.id), { mode: 'skirmish', tier: k });
             }}
           >
-            {TIER_LABEL[t]}（勝場 {SKIRMISH_REWARD[t]} 金幣）
+            {t('campaign.skirmishBtn', { tier: k, gold: SKIRMISH_REWARD[k] })}
           </button>
         ))}
       </div>
-      <p className="mt-3 text-xs opacity-70">完整對局落敗仍得 {LOSS_CONSOLATION_GOLD} 金幣（開局 3 回合內認輸除外）。</p>
+      <p className="mt-3 text-xs opacity-70">{t('campaign.lossNote', { gold: LOSS_CONSOLATION_GOLD })}</p>
     </Frame>
   );
 }

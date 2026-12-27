@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CORRUPT_KEY, SAVE_KEY, defaultSave, loadSave, memoryStorage, migrate, sanitize, writeSave } from '../../src/storage/saveStore';
+import { CORRUPT_KEY, SAVE_KEY, defaultSave, loadSave, memoryStorage, migrate, sanitize, withV2Settings, writeSave } from '../../src/storage/saveStore';
 import { validateLoadout } from '../../src/engine/deck';
 
 describe('存檔 ashen_crown_save_v1', () => {
@@ -22,16 +22,17 @@ describe('存檔 ashen_crown_save_v1', () => {
     s.settings = { quality: 'eco', muted: true };
     expect(writeSave(st, s)).toBe(true);
     expect(JSON.parse(st.getItem(SAVE_KEY)!).version).toBe(1);
-    const r = loadSave(st);
+    const r = loadSave(st, () => 'en');
     expect(r.status).toBe('ok');
-    expect(r.save).toEqual(s);
+    // v2：載入時補齊 settings.locale（偵測值）與 animationSpeed（normal）
+    expect(r.save).toEqual({ ...s, settings: { ...s.settings, locale: 'en', animationSpeed: 'normal' } });
   });
   it('JSON 損毀 → 安全回退預設並備份原文', () => {
     const st = memoryStorage();
     st.setItem(SAVE_KEY, '{"version":1,"gold":');
-    const r = loadSave(st);
+    const r = loadSave(st, () => 'en');
     expect(r.status).toBe('corrupt');
-    expect(r.save).toEqual(defaultSave());
+    expect(r.save).toEqual(withV2Settings(defaultSave(), () => 'en'));
     expect(st.getItem(CORRUPT_KEY)).toBe('{"version":1,"gold":');
   });
   it('非物件（陣列、數字、null）視為損毀', () => {
@@ -52,7 +53,7 @@ describe('存檔 ashen_crown_save_v1', () => {
     expect(fixed.collection.zzz).toBeUndefined();
     expect(fixed.pityCounter).toBe(5);
     expect(fixed.defeatedOpponents).toEqual(['baren']);
-    expect(fixed.settings).toEqual({ quality: 'high', muted: false });
+    expect(fixed.settings).toEqual({ quality: 'high', muted: false }); // locale／animationSpeed 由 loadSave 補齊
     expect(fixed.activeLoadout.unitSlots.pawn_a).toBeNull(); // 槽位型別錯誤 → 重置
   });
   it('編隊不合法（統御超限／超過收藏）→ 重置為標準陣容；牌組自動補齊為 10 張合法牌', () => {
@@ -67,7 +68,7 @@ describe('存檔 ashen_crown_save_v1', () => {
     expect(Object.values(s.activeLoadout.unitSlots).every((x) => x === null)).toBe(true);
     expect(s.activeLoadout.spellDeck.length).toBeLessThanOrEqual(10);
     const r = validateLoadout(s.activeLoadout, s.collection);
-    expect(r.errors.filter((e) => /統御/.test(e))).toEqual([]);
+    expect(r.errors.filter((e) => e.key === 'deck.err.dominion')).toEqual([]);
   });
   it('收藏為空時回退起始收藏，確保一定有牌可打', () => {
     expect(Object.keys(sanitize({ version: 1, collection: {} }).collection).length).toBeGreaterThan(0);

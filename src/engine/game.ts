@@ -40,7 +40,7 @@ export function createGame(opts: CreateGameOptions): GameState {
       let armor = false;
       if (unitId) {
         const card = getCard(unitId);
-        if (!isUnitCard(card) || card.slot !== slot) throw new Error(`${unitId} 不可裝備於 ${key}`);
+        if (!isUnitCard(card) || card.slot !== slot) throw new Error(`${unitId} cannot be equipped in ${key}`);
         armor = card.startsWithArmor;
       }
       const piece: Piece = {
@@ -157,14 +157,14 @@ export function refreshStatus(state: GameState): GameState {
 }
 
 export function playMove(state: GameState, move: Move): GameState {
-  if (state.status !== 'playing') throw new Error('對局已結束');
+  if (state.status !== 'playing') throw new Error('Game is over');
   const ok = legalMoves(state).some((m) => m.from === move.from && m.to === move.to && m.kind === move.kind);
-  if (!ok) throw new Error(`非法走法：${move.from}->${move.to}`);
+  if (!ok) throw new Error(`Illegal move: ${move.from}->${move.to}`);
   return refreshStatus(applyMove(state, move));
 }
 
 export function playSpell(state: GameState, cast: SpellCast): GameState {
-  if (!isCastLegal(state, cast)) throw new Error(`非法施法：${cast.cardId}`);
+  if (!isCastLegal(state, cast)) throw new Error(`Illegal cast: ${cast.cardId}`);
   const next = applyCast(state, cast);
   if (legalMoves(next).length === 0) {
     // 施放後仍無合法步：被將軍則判負（魔法解圍失敗），否則逼和

@@ -7,10 +7,22 @@ import { useMetaStore } from './metaStore';
 import type { BattleContext, Reward } from '../meta/progress';
 import { legalMoves, squareName, zoneOf } from '../engine/rules';
 import { legalCasts } from '../engine/spells';
-import { getCard } from '../engine/cards';
+import { msg, type I18nMsg } from '../i18n/types';
+import { planMove, planSpell } from '../scene/animation/plan';
+import { effectiveSpeed, prefersReducedMotion, type AnimationSpeed } from '../scene/animation/timing';
+import type { AnimPlan } from '../scene/animation/types';
 import type { GameState, Loadout, Move, SpellCast, SpellTarget } from '../engine/types';
 
 export type AiRunner = (state: GameState, config: AiConfig) => Promise<AiAction>;
+
+export interface ActiveAnim {
+  id: number;
+  plan: AnimPlan;
+  /** performance.now() 起點（毫秒） */
+  startedAt: number;
+  /** 有效倍率（含 prefers-reduced-motion） */
+  speed: number;
+}
 
 export interface AiBanner {
   cardId: string;
@@ -34,7 +46,12 @@ export interface UiState {
   swapFirst: number | null;
   aiThinking: boolean;
   aiBanner: AiBanner | null;
-  log: string;
+  /** 結構化播報：只存 { key, params }（ID／座標／數值），渲染時才翻譯 */
+  log: I18nMsg | null;
+  /** 演出鎖定：true 時禁止落子與施法（設定、語系、畫質、認輸等仍可用） */
+  isAnimating: boolean;
+  anim: ActiveAnim | null;
+  animationSpeed: AnimationSpeed;
   quality: 'high' | 'eco';
   muted: boolean;
   contextLost: boolean;
@@ -51,6 +68,7 @@ export interface UiState {
   resign: () => void;
   backToMenu: () => void;
   setQuality: (q: 'high' | 'eco') => void;
+  setAnimationSpeed: (v: AnimationSpeed) => void;
   toggleMute: () => void;
   setContextLost: (v: boolean) => void;
 }
@@ -60,7 +78,10 @@ let aiRunner: AiRunner | null = null;
 export function setAiRunner(r: AiRunner | null) {
   aiRunner = r;
 }
-export const timing = { aiSpellBannerMs: 950, aiMoveDelayMs: 250 };
+/** animate：瀏覽器內才播放演出（Node／Vitest 預設關閉，測試可開啟並搭配假計時器） */
+export const timing = { aiSpellBannerMs: 950, aiMoveDelayMs: 250, animate: typeof window !== 'undefined' };
+/** AI 施放破壞魔法：卡牌彈窗最後這段時間與目標演出重疊（規格 §3.5-1） */
+export const SPELL_OVERLAP_MS = 150;
 
 const sleep = (ms: number) => (ms > 0 ? new Promise<void>((r) => setTimeout(r, ms)) : Promise.resolve());
 
@@ -82,27 +103,56 @@ export function targetSquares(options: SpellTarget[], swapFirst: number | null):
 export const useGameStore = create<UiState>((set, get) => {
   const clearSel = () => ({ selected: null, selectedMoves: [], castingCard: null, castOptions: [], swapFirst: null, inspectCard: null });
 
+  let animSeq = 0;
+  /** 開始一段演出並鎖定輸入；回傳演出結束的 Promise（無演出回傳 null）。逾時或對局切換（epoch 變動）時作廢。 */
+  function startAnim(plan: AnimPlan, epoch: number): Promise<void> | null {
+    if (!timing.animate || plan.duration <= 0) return null;
+    const id = ++animSeq;
+    const speed = effectiveSpeed(useMetaStore.getState().save.settings.animationSpeed, prefersReducedMotion());
+    set({ anim: { id, plan, startedAt: performance.now(), speed }, isAnimating: true });
+    return sleep((plan.duration * 1000) / speed + 30).then(() => {
+      if (get().anim?.id === id && get().epoch === epoch) set({ anim: null, isAnimating: false });
+    });
+  }
+  const abortAnim = () => ({ anim: null, isAnimating: false });
+
   async function aiTurn(epoch: number) {
     const s0 = get();
     if (!s0.game || !s0.opponent || !aiRunner || s0.game.status !== 'playing' || s0.game.turn !== 'b') return;
+    const oppId = s0.opponent.id;
     set({ aiThinking: true });
     try {
+      // 等待玩家上一步演出結束
+      while (get().isAnimating && get().epoch === epoch) await sleep(15);
+      if (get().epoch !== epoch) return;
       const action = await aiRunner(s0.game, { depth: s0.opponent.depth });
       if (get().epoch !== epoch) return;
       let g = get().game!;
       if (action.spell) {
-        const card = getCard(action.spell.cardId);
-        set({ aiBanner: { cardId: action.spell.cardId, target: action.spell.target }, log: `${s0.opponent.name}施放【${card.nameZh}】` });
-        await sleep(timing.aiSpellBannerMs);
+        const card = action.spell.cardId;
+        set({ aiBanner: { cardId: card, target: action.spell.target }, log: msg('log.foe.cast', { opponent: oppId, card }) });
+        // 串列演出：卡牌彈窗＋目標高亮 timing.aiSpellBannerMs，最後 150ms 與目標 block／death 重疊
+        const lead = timing.animate ? Math.max(0, timing.aiSpellBannerMs - SPELL_OVERLAP_MS) : timing.aiSpellBannerMs;
+        await sleep(lead);
         if (get().epoch !== epoch) return;
+        const before = g;
         g = playSpell(g, action.spell);
-        set({ game: g, aiBanner: null });
+        const anim = startAnim(planSpell(before, g), epoch);
+        set({ game: g });
+        if (timing.animate) await sleep(timing.aiSpellBannerMs - lead);
+        if (get().epoch !== epoch) return;
+        set({ aiBanner: null });
+        if (anim) await anim;
+        if (get().epoch !== epoch) return;
       }
       if (action.move && g.status === 'playing') {
         await sleep(timing.aiMoveDelayMs);
         if (get().epoch !== epoch) return;
+        const before = g;
         g = playMove(g, action.move);
-        set({ game: g, log: `${s0.opponent.name}：${squareName(action.move.from)} → ${squareName(action.move.to)}` });
+        const anim = startAnim(planMove(before, action.move, g), epoch);
+        set({ game: g, log: msg('log.foe.move', { opponent: oppId, from: squareName(action.move.from), to: squareName(action.move.to) }) });
+        if (anim) await anim;
       }
     } finally {
       if (get().epoch === epoch) set({ aiThinking: false, aiBanner: null });
@@ -116,20 +166,20 @@ export const useGameStore = create<UiState>((set, get) => {
 
   return {
     game: null, opponent: null, playerLoadout: null, ctx: null, reward: null, settled: false, selected: null, selectedMoves: [], inspectCard: null, castingCard: null,
-    castOptions: [], swapFirst: null, aiThinking: false, aiBanner: null, log: '', quality: useMetaStore.getState().save.settings.quality, muted: useMetaStore.getState().save.settings.muted,
+    castOptions: [], swapFirst: null, aiThinking: false, aiBanner: null, log: null, isAnimating: false, anim: null, animationSpeed: useMetaStore.getState().save.settings.animationSpeed ?? 'normal', quality: useMetaStore.getState().save.settings.quality, muted: useMetaStore.getState().save.settings.muted,
     contextLost: false, epoch: 0,
 
     newGame: (opponentIdx = 0, opts = {}) => {
       const opponent = OPPONENTS[opponentIdx];
       const player = opts.playerLoadout ?? useMetaStore.getState().save.activeLoadout;
       const game = createGame({ white: player, black: opponent.loadout, seed: opts.seed ?? Math.floor(Math.random() * 2 ** 31) });
-      set({ game, opponent, playerLoadout: player, ctx: { mode: opts.mode ?? 'free', opponentId: opponent.id, tier: opts.tier }, reward: null, settled: false, ...clearSel(), aiThinking: false, aiBanner: null, epoch: get().epoch + 1, log: `對手：${opponent.name}` });
+      set({ game, opponent, playerLoadout: player, ctx: { mode: opts.mode ?? 'free', opponentId: opponent.id, tier: opts.tier }, reward: null, settled: false, ...clearSel(), aiThinking: false, aiBanner: null, ...abortAnim(), epoch: get().epoch + 1, log: msg('log.vs', { opponent: opponent.id }) });
     },
 
     selectSquare: (sq) => {
       const s = get();
       const g = s.game;
-      if (!g || g.status !== 'playing' || g.turn !== 'w' || s.aiThinking) return;
+      if (!g || g.status !== 'playing' || g.turn !== 'w' || s.aiThinking || s.isAnimating) return;
       // 施法目標選取
       if (s.castingCard) {
         const id = s.castingCard;
@@ -146,13 +196,15 @@ export const useGameStore = create<UiState>((set, get) => {
         } else if (s.castOptions.some((t) => t.square === sq)) cast = { cardId: id, target: { square: sq } };
         if (!cast) return set({ ...clearSel() }); // 點空白處取消
         const g2 = playSpell(g, cast);
-        set({ game: g2, ...clearSel(), log: `你施放【${getCard(id).nameZh}】` });
+        startAnim(planSpell(g, g2), s.epoch);
+        set({ game: g2, ...clearSel(), log: msg('log.you.cast', { card: id }) });
         return;
       }
       const mv = s.selectedMoves.find((m) => m.to === sq);
       if (s.selected !== null && mv) {
         const g2 = playMove(g, mv);
-        set({ game: g2, ...clearSel(), log: `你：${squareName(mv.from)} → ${squareName(mv.to)}` });
+        startAnim(planMove(g, mv, g2), s.epoch);
+        set({ game: g2, ...clearSel(), log: msg('log.you.move', { from: squareName(mv.from), to: squareName(mv.to) }) });
         afterPlayerAction();
         return;
       }
@@ -165,13 +217,15 @@ export const useGameStore = create<UiState>((set, get) => {
     inspect: (cardId) => set({ inspectCard: cardId, castingCard: null, castOptions: [], swapFirst: null }),
 
     beginCast: (cardId) => {
-      const { game, aiThinking } = get();
-      if (!game || game.status !== 'playing' || game.turn !== 'w' || aiThinking) return;
+      const { game, aiThinking, isAnimating, epoch } = get();
+      if (!game || game.status !== 'playing' || game.turn !== 'w' || aiThinking || isAnimating) return;
       const casts = legalCasts(game).filter((c) => c.cardId === cardId);
-      if (casts.length === 0) return set({ log: '目前沒有合法目標或魔力不足' });
+      if (casts.length === 0) return set({ log: msg('log.noTarget') });
       // 無目標卡牌（晴空萬里、酒館密謀）直接施放
       if (casts.every((c) => Object.keys(c.target).length === 0)) {
-        set({ game: playSpell(game, casts[0]), ...clearSel(), log: `你施放【${getCard(cardId).nameZh}】` });
+        const g2 = playSpell(game, casts[0]);
+        startAnim(planSpell(game, g2), epoch);
+        set({ game: g2, ...clearSel(), log: msg('log.you.cast', { card: cardId }) });
         return;
       }
       set({ castingCard: cardId, castOptions: casts.map((c) => c.target), inspectCard: null, selected: null, selectedMoves: [], swapFirst: null });
@@ -181,7 +235,7 @@ export const useGameStore = create<UiState>((set, get) => {
 
     resign: () => {
       const g = get().game;
-      if (g && g.status === 'playing') set({ game: engineResign(g, 'w'), ...clearSel(), epoch: get().epoch + 1, aiThinking: false });
+      if (g && g.status === 'playing') set({ game: engineResign(g, 'w'), ...clearSel(), ...abortAnim(), epoch: get().epoch + 1, aiThinking: false });
     },
     settle: () => {
       const { game, ctx, settled } = get();
@@ -189,10 +243,14 @@ export const useGameStore = create<UiState>((set, get) => {
       const reward = ctx.mode === 'free' ? null : useMetaStore.getState().settle(ctx, { winner: game.winner, status: game.status, fullmove: game.fullmove });
       set({ settled: true, reward });
     },
-    backToMenu: () => set({ game: null, opponent: null, ctx: null, ...clearSel(), epoch: get().epoch + 1, aiThinking: false }),
+    backToMenu: () => set({ game: null, opponent: null, ctx: null, ...clearSel(), ...abortAnim(), epoch: get().epoch + 1, aiThinking: false }),
     setQuality: (quality) => {
       useMetaStore.getState().setSettings({ quality });
       set({ quality });
+    },
+    setAnimationSpeed: (animationSpeed) => {
+      useMetaStore.getState().setSettings({ animationSpeed });
+      set({ animationSpeed });
     },
     toggleMute: () => {
       const muted = !get().muted;
