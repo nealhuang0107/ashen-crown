@@ -114,7 +114,7 @@ describe('結構化播報：只存 key＋ID／座標／數值，不存譯文；�
     useGameStore.getState().selectSquare(28); // e4
     const mv = useGameStore.getState().log!;
     expect(mv.key).toBe('log.you.move');
-    expect(JSON.stringify(mv)).not.toMatch(/[^\x00-\x7f]/);
+    expect([...JSON.stringify(mv)].every((c) => c.charCodeAt(0) < 128)).toBe(true);
     expect(mv.params).toEqual({ from: 'e2', to: 'e4' });
   });
   it('同一則 log 在不同語系渲染不同文字，且無雙語混雜', () => {

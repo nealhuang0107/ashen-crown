@@ -1,6 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import fs from 'node:fs';
-import path from 'node:path';
 import { DICTS, LOCALES, detectLocale, getLocale, isLocale, setLocale, t, tm, translate, type LocaleCode } from '../../src/i18n';
 import { en } from '../../src/i18n/locales/en';
 import { UNIT_CARDS, SPELL_CARDS } from '../../src/engine/cards';
@@ -59,10 +57,9 @@ describe('i18n：動態鍵值覆蓋（卡牌、頭目、天氣）', () => {
     }
   });
   it('原始碼中以字面值呼叫的 t(\'…\')／msg(\'…\') 鍵值皆存在於字典', () => {
-    const files = walk('src').filter((f) => /\.(ts|tsx)$/.test(f) && !f.includes(path.join('i18n', 'locales')));
     const missing: string[] = [];
-    for (const f of files) {
-      const src = fs.readFileSync(f, 'utf8');
+    for (const [f, src] of sourceFiles()) {
+      if (f.includes('/i18n/locales/')) continue;
       for (const m of src.matchAll(/\b(?:t|tm|msg|tt)\(\s*'([a-zA-Z0-9_.]+)'/g)) if (!(m[1] in en)) missing.push(`${f}: ${m[1]}`);
     }
     expect(missing).toEqual([]);
@@ -117,11 +114,11 @@ describe('原始碼：無殘留硬編碼中文／日文／韓文字串', () => {
   const CJK = /[぀-ヺー-ヿ㐀-䶿一-鿿가-힯]/;
   const stripComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
   it('src 下（字典與語系原語名稱檔除外）沒有 CJK 字面值', () => {
-    const exempt = [path.join('src', 'i18n', 'locales'), path.join('src', 'i18n', 'types.ts')];
+    const exempt = ['/src/i18n/locales/', '/src/i18n/types.ts'];
     const offenders: string[] = [];
-    for (const f of walk('src').filter((x) => /\.(ts|tsx)$/.test(x))) {
+    for (const [f, src] of sourceFiles()) {
       if (exempt.some((e) => f.startsWith(e))) continue;
-      stripComments(fs.readFileSync(f, 'utf8')).split('\n').forEach((line, i) => {
+      stripComments(src).split('\n').forEach((line, i) => {
         if (CJK.test(line)) offenders.push(`${f}:${i + 1}: ${line.trim().slice(0, 80)}`);
       });
     }
@@ -129,6 +126,6 @@ describe('原始碼：無殘留硬編碼中文／日文／韓文字串', () => {
   });
 });
 
-function walk(dir: string): string[] {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(path.join(dir, d.name)) : [path.join(dir, d.name)]));
-}
+/** 以 Vite 的 import.meta.glob 讀取 src 原始碼（不需 Node 型別） */
+const SOURCES = import.meta.glob('/src/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const sourceFiles = () => Object.entries(SOURCES);
