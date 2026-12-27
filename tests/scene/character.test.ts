@@ -1,7 +1,17 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterAll } from 'vitest';
 import { CHARACTER_KEYS, characterKey, getCharacterDef, isMountedKey } from '../../src/scene/character/defs';
 import { RING_TRIANGLES, countObjectTriangles, instantiate, mergedFor, triangleCount } from '../../src/scene/character/kit';
 import { UNIT_CARDS } from '../../src/engine/cards';
+
+// 在任何快取預熱（mergedFor）之前攔截 console，確保整個檔案執行期間零 console.error／warn
+const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+afterAll(() => {
+  const calls = [...errSpy.mock.calls, ...warnSpy.mock.calls];
+  errSpy.mockRestore();
+  warnSpy.mockRestore();
+  expect(calls).toEqual([]);
+});
 
 const MAX_FOOT = 550;
 const MAX_MOUNTED = 850;
@@ -60,10 +70,7 @@ describe('三角形數（規格 §3.5-5）：步兵／法師／領袖 ≤ 550、
 });
 
 describe('幾何合併（BUG-V2-02）：全部 16 種角色合併成功、零 console.error', () => {
-  it('mergedFor 對 16 種 × 2 陣營皆成功，且無 console.error／stderr', async () => {
-    const { vi } = await import('vitest');
-    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  it('mergedFor 對 16 種 × 2 陣營皆成功，且無 console.error／stderr', () => {
     for (const key of CHARACTER_KEYS) for (const f of ['w', 'b'] as const) {
       const d = getCharacterDef(key, f);
       const merged = mergedFor(d, f);
@@ -74,10 +81,8 @@ describe('幾何合併（BUG-V2-02）：全部 16 種角色合併成功、零 co
         for (const g of Object.values(geos)) expect(g!.getAttribute('position').count, `${key}.${j.name}`).toBeGreaterThan(0);
       }
     }
-    expect(err).not.toHaveBeenCalled();
-    expect(warn).not.toHaveBeenCalled();
-    err.mockRestore();
-    warn.mockRestore();
+    expect(errSpy).not.toHaveBeenCalled();
+    expect(warnSpy).not.toHaveBeenCalled();
   });
   it('石魔保留上軀幹巨岩與上臂：torso／armL／armR 幾何三角形數足夠，且 ≤ 550（含環）', () => {
     const d = getCharacterDef('u_golem', 'w');

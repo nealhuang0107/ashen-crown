@@ -12,6 +12,13 @@
 - **本機存檔**：`localStorage` 存檔，含版本遷移與損毀回退。
 - **PWA 離線**：可安裝、離線遊玩；音效為程式合成。
 
+## v2.0 重點
+
+- **五國語系**：English／繁體中文／日本語／한국어／Tiếng Việt。首次依瀏覽器語系自動偵測；**主選單右上角 🌐 下拉**切換，**對局中在 HUD 的 🌐「設定」彈窗**切換（即時生效，不中斷對局），偏好存入存檔。
+- **3D 關節人形與動作**：16 種兵種為中世紀人形／騎兵／石魔，移動邁步、揮砍突刺、射箭、舉盾破甲、倒地化灰；動畫速度 normal／fast，支援 prefers-reduced-motion。
+- **Stitch UI**：對局 HUD 與其餘 5 頁（主選單、戰役、編隊、酒館、圖鑑）採統一暗黑中世紀設計系統，權杖集中於 `src/styles/theme.css`。
+- 文件：[v2 規格](doc/spec/ashen-crown-v2-design.md)、[v2 開發報告](doc/dev/v2-handoff-report.md)、[v2 QA 報告](doc/qa/v2/qa-v2-report-round2.md)。
+
 ## 需求環境
 
 - Node.js 20 以上（開發使用 24）與 npm
@@ -67,5 +74,6 @@ Connect to Git 選 `nealhuang0107/ashen-crown`；Production branch `main`；Fram
 
 ## 已知限制
 
+- v2.0：外部骨骼 `.glb` 管線僅以合成模型驗證（專案不附真實 `.glb`／Draco 壓縮檔）；日／韓／越譯文建議母語者審稿；3D 人形為低面數程式造型。
 - **真機 Safari（iPhone／iPad）尚未驗證**：目前僅以 Playwright 模擬視窗與觸控驗證，WebGL、PWA 安裝與音效在真機 Safari 的行為待確認。
 - E2E 使用 SwiftShader 軟體 WebGL，效能數據不代表實機。
