@@ -104,7 +104,9 @@ function Bridge({ resetTick }: { resetTick: number }) {
 function Contents({ resetTick }: { resetTick: number }) {
   const size = useThree((t) => t.size);
   // 霧的距離需隨鏡頭拉遠（直向視窗）等比例放大，否則整個棋盤會被霧吞掉
-  const camScale = cameraDistanceScale(size.width / size.height);
+  const hudInsets = useGameStore((st) => st.hudInsets);
+  const baseCam = cameraDistanceScale(size.width / size.height);
+  const camScale = baseCam * (hudInsets.top + hudInsets.bottom > 0 ? fitScale(size.width, size.height, hudInsets.top, hudInsets.bottom, baseCam).k : 1);
   const game = useGameStore((s) => s.game)!;
   const { selected, selectedMoves, castingCard, castOptions, swapFirst, aiBanner, quality } = useGameStore();
   const selectSquare = useGameStore((s) => s.selectSquare);
