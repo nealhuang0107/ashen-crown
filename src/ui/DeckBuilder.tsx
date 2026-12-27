@@ -35,9 +35,9 @@ export function DeckBuilder() {
   const slotBtn = (k: string) => {
     const id = slots[k];
     return (
-      <button key={k} data-testid={`slot-${k}`} onClick={() => setSel(k)} className="flex h-16 min-w-0 flex-col items-center justify-center rounded border text-center text-[10px]" style={{ borderColor: sel === k ? 'var(--ac-gold)' : 'var(--ac-border-subtle)', background: id ? 'var(--ac-panel-hi)' : 'var(--ac-panel)' }}>
+      <button key={k} data-testid={`slot-${k}`} onClick={() => setSel(k)} className="flex min-h-16 min-w-0 flex-col items-center justify-center rounded border px-0.5 py-1 text-center text-[10px] leading-tight" style={{ borderColor: sel === k ? 'var(--ac-gold)' : 'var(--ac-border-subtle)', background: id ? 'var(--ac-panel-hi)' : 'var(--ac-panel)' }}>
         <span className="text-xl leading-none">{GLYPH[k.split('_')[0]]}</span>
-        <span className="line-clamp-2 px-0.5 leading-tight">{id ? t(`cards.${id}.name`) : t('deck.standard')}</span>
+        <span>{id ? t(`cards.${id}.name`) : t('deck.standard')}</span>
       </button>
     );
   };
@@ -64,9 +64,9 @@ export function DeckBuilder() {
       {tab === 'units' ? (
         <div>
           <div className="mb-1 text-xs opacity-70">{t('deck.row.back')}</div>
-          <div className="mb-2 grid grid-cols-8 gap-1">{BACK.map(slotBtn)}</div>
+          <div className="mb-2 grid grid-cols-4 gap-1 sm:grid-cols-8">{BACK.map(slotBtn)}</div>
           <div className="mb-1 text-xs opacity-70">{t('deck.row.pawn')}</div>
-          <div className="mb-4 grid grid-cols-8 gap-1">{PAWNS.map(slotBtn)}</div>
+          <div className="mb-4 grid grid-cols-4 gap-1 sm:grid-cols-8">{PAWNS.map(slotBtn)}</div>
           {sel ? (
             <div>
               <div className="mb-1 text-sm">{t('deck.slotPick', { slot: sel })}</div>

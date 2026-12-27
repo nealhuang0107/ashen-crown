@@ -62,7 +62,10 @@ export const useLocaleStore = create<LocaleState>(() => ({ locale: detectLocale(
 export const getLocale = (): LocaleCode => useLocaleStore.getState().locale;
 
 export function setLocale(locale: LocaleCode) {
-  if (typeof document !== 'undefined') document.documentElement.lang = locale;
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = locale;
+    document.title = translate(locale, 'menu.title');
+  }
   if (useLocaleStore.getState().locale !== locale) useLocaleStore.setState({ locale });
 }
 

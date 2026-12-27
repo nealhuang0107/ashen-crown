@@ -1,7 +1,6 @@
 import { LOCALES, LOCALE_NAMES, useT } from '../i18n';
 import { useMetaStore } from '../store/metaStore';
 import { useGameStore } from '../store/gameStore';
-import { prefersReducedMotion } from '../scene/animation/timing';
 
 /** 選單／設定彈窗：語系、畫質、音效、動畫速度、重置視角、圖鑑。演出鎖定期間仍可操作。 */
 export function SettingsModal({ onClose, onResetView }: { onClose: () => void; onResetView: () => void }) {
@@ -45,7 +44,7 @@ export function SettingsModal({ onClose, onResetView }: { onClose: () => void; o
               <button key={v} data-testid={`btn-anim-${v}`} aria-pressed={s.animationSpeed === v} className={seg(s.animationSpeed === v)} onClick={() => s.setAnimationSpeed(v)}>{t(`settings.anim.${v}`)}</button>
             ))}
           </div>
-          {prefersReducedMotion() && <div className="text-xs opacity-70">{t('settings.reducedMotion')}</div>}
+          {s.reducedMotion && <div className="text-xs opacity-70">{t('settings.reducedMotion')}</div>}
         </div>
         <div className="flex flex-wrap gap-1.5">
           <button data-testid="settings-reset-view" className={seg(false)} onClick={() => { onResetView(); onClose(); }}>{t('settings.resetView')}</button>

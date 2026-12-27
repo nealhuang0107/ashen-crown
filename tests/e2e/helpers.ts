@@ -46,3 +46,57 @@ export const storeState = <T>(page: Page, fn: string): Promise<T> =>
   }, fn) as Promise<T>;
 
 export const saveData = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('ashen_crown_save_v1') ?? 'null'));
+
+export const LOCALES = ['en', 'zh-TW', 'ja', 'ko', 'vi'] as const;
+export type Loc = (typeof LOCALES)[number];
+
+/** 預先寫入存檔語系（沿用 seedSave：僅在尚無存檔時寫入） */
+export const seedLocale = (page: Page, locale: Loc, extra: Record<string, unknown> = {}) =>
+  seedSave(page, { settings: { quality: 'high', muted: true, locale }, ...extra });
+
+export type Rect = { x: number; y: number; width: number; height: number };
+export const overlap = (a: Rect, b: Rect) => a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
+
+/**
+ * 版面稽核：整頁無水平溢位；所有可見元素不超出視窗左右；
+ * 沒有被 overflow:hidden 裁切的文字（scrollWidth/scrollHeight 超過 client 尺寸）。
+ */
+export async function auditLayout(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const issues: string[] = [];
+    const vw = window.innerWidth;
+    if (document.documentElement.scrollWidth > vw + 1) issues.push(`page horizontal overflow ${document.documentElement.scrollWidth}>${vw}`);
+    const name = (el: Element) => (el as HTMLElement).dataset.testid || el.tagName + ':' + (el.textContent ?? '').trim().slice(0, 24);
+    document.querySelectorAll<HTMLElement>('button, h1, h2, h3, p, div, span').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) return;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || cs.display === 'none' || el.closest('.sr-only')) return;
+      if (el.closest('canvas, [data-testid="hand"], .sr-only')) {
+        // 手牌列為橫向捲動容器，其子卡片逐一在版面規格測試檢查
+      } else if (r.right > vw + 1 || r.left < -1) issues.push(`outside viewport ${name(el)} [${Math.round(r.left)},${Math.round(r.right)}]`);
+      const clipX = cs.overflowX === 'hidden' || cs.overflowX === 'clip';
+      const clipY = cs.overflowY === 'hidden' || cs.overflowY === 'clip';
+      if (clipX && el.scrollWidth > el.clientWidth + 1) issues.push(`clipped-x ${name(el)} ${el.scrollWidth}>${el.clientWidth}`);
+      if (clipY && el.scrollHeight > el.clientHeight + 1) issues.push(`clipped-y ${name(el)} ${el.scrollHeight}>${el.clientHeight}`);
+    });
+    return issues;
+  });
+}
+
+type StoreLike = { getState: () => Record<string, unknown> & { game: Record<string, unknown> & { sides: { w: Record<string, unknown> } } }; setState: (p: unknown) => void };
+export async function setHand(page: Page, hand: string[]) {
+  await page.evaluate((h) => {
+    const st = (window as never as { __ashenStore: StoreLike }).__ashenStore;
+    const g = st.getState().game;
+    st.setState({ game: { ...g, sides: { ...g.sides, w: { ...g.sides.w, hand: h, mana: 6 } } } });
+  }, hand);
+}
+export async function setWeather(page: Page, n: number) {
+  await page.evaluate((count) => {
+    const kinds = ['frost', 'fog', 'rain', 'frost'];
+    const st = (window as never as { __ashenStore: StoreLike }).__ashenStore;
+    const g = st.getState().game;
+    st.setState({ game: { ...g, weather: [0, 1, 2, 3].map((i) => (i < count ? { type: kinds[i], turnsLeft: 2, caster: 'b' } : null)) } });
+  }, n);
+}

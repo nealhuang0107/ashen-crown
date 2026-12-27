@@ -6,6 +6,9 @@ import type { Color as Faction } from '../../engine/types';
 
 export type V3 = [number, number, number];
 export type MatKind = 'metal' | 'cloth' | 'matte' | 'glow' | 'stone';
+/** 實際渲染材質分組（減少每個關節的 draw call）：布料／皮革／岩石共用 soft */
+export type Bucket = 'metal' | 'soft' | 'glow';
+export const bucketOf = (m: MatKind): Bucket => (m === 'metal' ? 'metal' : m === 'glow' ? 'glow' : 'soft');
 export type AttackStyle = 'slash' | 'thrust' | 'smash' | 'dual' | 'cast' | 'bow';
 
 export interface Part {
@@ -89,15 +92,13 @@ export function paintTexture(): THREE.CanvasTexture | null {
   return (paintTex = t);
 }
 
-const MAT_PARAMS: Record<MatKind, { rough: number; metal: number }> = {
+const MAT_PARAMS: Record<Bucket, { rough: number; metal: number }> = {
   metal: { rough: 0.42, metal: 0.7 },
-  cloth: { rough: 0.9, metal: 0.02 },
-  matte: { rough: 0.8, metal: 0.05 },
-  stone: { rough: 0.95, metal: 0 },
+  soft: { rough: 0.88, metal: 0.03 },
   glow: { rough: 0.3, metal: 0 },
 };
 
-export function charMaterial(kind: MatKind, fade = false): THREE.Material {
+export function charMaterial(kind: Bucket, fade = false): THREE.Material {
   const key = `${kind}:${fade ? 'fade' : 'solid'}`;
   let m = matCache.get(key);
   if (!m) {
@@ -113,18 +114,17 @@ export function charMaterial(kind: MatKind, fade = false): THREE.Material {
   return m;
 }
 /** 淡出材質（死亡／召喚）：不透明度由動作系統逐幀設定 */
-export const FADE_KINDS: MatKind[] = ['metal', 'cloth', 'matte', 'glow', 'stone'];
 
 // ---------- 合併與實例化 ----------
-const mergedCache = new Map<string, Map<string, Partial<Record<MatKind, THREE.BufferGeometry>>>>();
+const mergedCache = new Map<string, Map<string, Partial<Record<Bucket, THREE.BufferGeometry>>>>();
 const tmpM = new THREE.Matrix4();
 const tmpQ = new THREE.Quaternion();
 const tmpE = new THREE.Euler();
 const tmpV = new THREE.Vector3();
 const tmpS = new THREE.Vector3();
 
-function mergeJoint(parts: Part[]): Partial<Record<MatKind, THREE.BufferGeometry>> {
-  const by: Partial<Record<MatKind, THREE.BufferGeometry[]>> = {};
+function mergeJoint(parts: Part[]): Partial<Record<Bucket, THREE.BufferGeometry>> {
+  const by: Partial<Record<Bucket, THREE.BufferGeometry[]>> = {};
   for (const p of parts) {
     const g = p.g.clone();
     tmpE.set(...(p.r ?? [0, 0, 0]));
@@ -138,10 +138,10 @@ function mergeJoint(parts: Part[]): Partial<Record<MatKind, THREE.BufferGeometry
     const arr = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) col.toArray(arr, i * 3);
     g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
-    (by[p.m] ??= []).push(g);
+    (by[bucketOf(p.m)] ??= []).push(g);
   }
-  const out: Partial<Record<MatKind, THREE.BufferGeometry>> = {};
-  for (const k of Object.keys(by) as MatKind[]) {
+  const out: Partial<Record<Bucket, THREE.BufferGeometry>> = {};
+  for (const k of Object.keys(by) as Bucket[]) {
     const list = by[k]!;
     out[k] = mergeGeometries(list, false) ?? list[0];
     list.forEach((g) => g.dispose());
@@ -149,7 +149,7 @@ function mergeJoint(parts: Part[]): Partial<Record<MatKind, THREE.BufferGeometry
   return out;
 }
 
-export function mergedFor(def: CharacterDef, faction: Faction): Map<string, Partial<Record<MatKind, THREE.BufferGeometry>>> {
+export function mergedFor(def: CharacterDef, faction: Faction): Map<string, Partial<Record<Bucket, THREE.BufferGeometry>>> {
   const ck = `${def.key}:${faction}`;
   let m = mergedCache.get(ck);
   if (!m) {
@@ -159,6 +159,9 @@ export function mergedFor(def: CharacterDef, faction: Faction): Map<string, Part
   }
   return m;
 }
+
+/** 只有主體關節投射陰影（手臂、武器、披風省略以降低陰影 pass 的 draw call） */
+const SHADOW_JOINTS = new Set(['hips', 'torso', 'head', 'legL', 'legR', 'legFL', 'legFR', 'legBL', 'legBR', 'neck']);
 
 /** 單一角色（不含陣營環）的三角形數 */
 export function triangleCount(def: CharacterDef, faction: Faction = 'w'): number {
@@ -176,7 +179,7 @@ export interface Rig {
   /** 騎兵／人形的內層（供 lunge、倒地） */
   body: THREE.Group;
   joints: Record<string, THREE.Object3D>;
-  meshes: { mesh: THREE.Mesh; kind: MatKind }[];
+  meshes: { mesh: THREE.Mesh; kind: Bucket }[];
   phase: number;
 }
 
@@ -224,9 +227,9 @@ export function instantiate(def: CharacterDef, faction: Faction, phase = 0): Rig
     if (j.hidden) o.visible = false;
     joints[j.name] = o;
     const geos = merged.get(j.name)!;
-    for (const k of Object.keys(geos) as MatKind[]) {
+    for (const k of Object.keys(geos) as Bucket[]) {
       const mesh = new THREE.Mesh(geos[k]!, charMaterial(k));
-      mesh.castShadow = true;
+      mesh.castShadow = SHADOW_JOINTS.has(j.name) && k !== 'glow';
       mesh.receiveShadow = false;
       mesh.userData.kind = k;
       o.add(mesh);

@@ -55,6 +55,8 @@ export interface UiState {
   log: I18nMsg | null;
   /** 演出鎖定：true 時禁止落子與施法（設定、語系、畫質、認輸等仍可用） */
   isAnimating: boolean;
+  /** 系統「減少動態效果」偏好（動畫以 2.5× 播放） */
+  reducedMotion: boolean;
   anim: ActiveAnim | null;
   animationSpeed: AnimationSpeed;
   quality: 'high' | 'eco';
@@ -114,6 +116,7 @@ export const useGameStore = create<UiState>((set, get) => {
     if (!timing.animate || plan.duration <= 0) return null;
     const id = ++animSeq;
     const speed = effectiveSpeed(useMetaStore.getState().save.settings.animationSpeed, prefersReducedMotion());
+    if (get().reducedMotion !== (speed >= 2.5)) set({ reducedMotion: prefersReducedMotion() });
     set({ anim: { id, plan, startedAt: performance.now(), speed }, isAnimating: true });
     return sleep((plan.duration * 1000) / speed + 30 + timing.holdMs).then(() => {
       if (get().anim?.id === id && get().epoch === epoch) set({ anim: null, isAnimating: false });
@@ -171,7 +174,7 @@ export const useGameStore = create<UiState>((set, get) => {
 
   return {
     game: null, opponent: null, playerLoadout: null, ctx: null, reward: null, settled: false, selected: null, selectedMoves: [], inspectCard: null, castingCard: null,
-    castOptions: [], swapFirst: null, aiThinking: false, aiBanner: null, log: null, isAnimating: false, anim: null, animationSpeed: useMetaStore.getState().save.settings.animationSpeed ?? 'normal', quality: useMetaStore.getState().save.settings.quality, muted: useMetaStore.getState().save.settings.muted,
+    castOptions: [], swapFirst: null, aiThinking: false, aiBanner: null, log: null, isAnimating: false, reducedMotion: prefersReducedMotion(), anim: null, animationSpeed: useMetaStore.getState().save.settings.animationSpeed ?? 'normal', quality: useMetaStore.getState().save.settings.quality, muted: useMetaStore.getState().save.settings.muted,
     contextLost: false, epoch: 0,
 
     newGame: (opponentIdx = 0, opts = {}) => {

@@ -4,7 +4,8 @@
 
 ## 遊戲特色
 
-- **3D 棋局**：React Three Fiber 繪製，可旋轉／縮放視角；支援桌機、iPad 與手機直向。
+- **3D 關節人形棋局（v2.0）**：16 種兵種為有關節的中世紀人形／騎兵／石魔，移動轉身邁步、近戰揮砍突刺、荒原獵手拉弓射箭、舉盾破甲、倒地化灰；可旋轉／縮放視角；支援桌機、iPad 與手機直向。
+- **五國語系（v2.0）**：English、繁體中文、日本語、한국어、Tiếng Việt；自動偵測瀏覽器語系，對局中可於「設定」彈窗即時切換，存檔向後相容。
 - **魔法與天氣**：每局可施放魔法卡；天氣卡影響戰區，到期效果與將死判定已統一處理。
 - **AI 對手**：Web Worker 內運算，三種難度，另有 5 位酒館頭目依序解鎖。
 - **收集循環**：戰役／自由對戰賺金幣，酒館抽卡包（含重複折算與傳說保底），牌組編隊（16 槽位、統御 20 點、10 張魔法）。
@@ -39,11 +40,15 @@ npm run test:e2e                 # Playwright（desktop／ipad／iphone／offlin
 npm run lint                     # ESLint
 ```
 
-E2E 會將截圖輸出到 `doc/screenshots/`。
+E2E 會將截圖輸出到 `doc/screenshots/`（v2.0 的五語系與 3D 人形截圖在 `doc/screenshots/v2/`）。
+
+## UI 主題（Phase 2B 接口）
+
+色彩、字體、邊框、稀有度權杖集中在 `src/styles/theme.css`（CSS 變數，Tailwind 以 `@theme` 引用）。引擎、i18n、3D 場景不依賴主題檔。
 
 ## 替換外部 .glb 模型
 
-編輯 `public/assets/models/manifest.json`，把對應 key 的 `glbUrl` 指向 `.glb` 檔即可，免改程式碼；載入失敗會自動回退程式化棋子。詳見 [`public/assets/models/README.md`](public/assets/models/README.md)。
+編輯 `public/assets/models/manifest.json`，把對應 key 的 `glbUrl` 指向骨骼 `.glb` 並填入 `animations` 動作對照表即可，免改程式碼；載入失敗或為 `null` 會自動回退程式化關節人形。詳見 [`public/assets/models/README.md`](public/assets/models/README.md)。
 
 ## 部署（Cloudflare Pages）
 
@@ -53,7 +58,7 @@ Connect to Git 選 `nealhuang0107/ashen-crown`；Production branch `main`；Fram
 
 所有文件集中於 [`doc/`](doc/README.md)：
 
-- [`doc/spec/`](doc/spec/ashen-crown-design-v1.3.md) 規格書 v1.3
+- [`doc/spec/`](doc/spec/ashen-crown-design-v1.3.md) 規格書 v1.3、[v2.0](doc/spec/ashen-crown-v2-design.md)
 - [`doc/plans/`](doc/plans/) 開發計畫
 - [`doc/dev/`](doc/dev/) 開發筆記與驗收備忘
 - [`doc/deploy/`](doc/deploy/cloudflare-pages.md) 部署說明

@@ -111,7 +111,7 @@ function Shell({ puppet, p }: { puppet: Puppet; p: ActorProps }) {
       <group ref={inner} />
       {sq !== null && (
         <mesh position={[0, 0.5, 0]}>
-          <cylinderGeometry args={[0.36, 0.36, 1.1, 6]} />
+          <cylinderGeometry args={[0.12, 0.38, 1.0, 8]} />
           <meshBasicMaterial colorWrite={false} depthWrite={false} />
         </mesh>
       )}
