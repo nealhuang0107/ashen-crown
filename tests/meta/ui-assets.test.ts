@@ -27,10 +27,9 @@ describe('Stitch 插畫素材（public/assets/ui，規格 §4.2）', () => {
     expect(files.sort()).toEqual([...EXPECTED].sort());
   });
   it('Git 追蹤檔案中沒有 Stitch 原始 zip／原始大圖，且 .gitignore 忽略 stitch_*.zip（工作目錄允許有被忽略的本機 zip）', () => {
-    const tracked = execSync('git ls-files', { encoding: 'utf8' }).split('
-').filter(Boolean);
-    const bad = tracked.filter((f) => /(^|/)stitch_.*.zip$/i.test(f) || /(^|/)image_[1-7].png$/i.test(f) || /(^|/)code.html$/i.test(f));
+    const tracked = execSync('git ls-files', { encoding: 'utf8' }).split(/\r?\n/).filter(Boolean);
+    const bad = tracked.filter((f) => /(^|\/)stitch_.*\.zip$/i.test(f) || /(^|\/)image_[1-7]\.png$/i.test(f) || /(^|\/)code\.html$/i.test(f));
     expect(bad).toEqual([]);
-    expect(fs.readFileSync('.gitignore', 'utf8')).toMatch(/stitch_*.zip/);
+    expect(fs.readFileSync('.gitignore', 'utf8')).toMatch(/stitch_\*\.zip/);
   });
 });
