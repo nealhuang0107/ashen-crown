@@ -1,64 +1,111 @@
 /*
- * 主題權杖（Design Tokens）— Phase 2B（Google Stitch 套版）只需修改此檔。
+ * 主題權杖（Design Tokens）— Stitch「灰燼王座」暗黑中世紀設計系統（規格 §4.1）。
  * UI 元件透過 Tailwind 工具類（bg-ac-panel、text-ac-gold…）或 var(--ac-*) 使用；
  * 引擎（src/engine）、i18n（src/i18n）、3D 場景（src/scene）不得依賴此檔。
+ * 只需修改本檔即可換膚。
  */
 :root {
-  /* 背景與表面 */
+  /* 表面層級 */
   --ac-bg: #0b0908;
-  --ac-surface: #121318;
-  --ac-panel: #1b1410;
-  --ac-panel-hi: #2a1f17;
-  --ac-track: #2a2a30;
-  --ac-border-subtle: #444444;
+  --ac-surface-lowest: #0d0d11; /* 最深底層面板 */
+  --ac-surface: #121318; /* 黑曜石主底 */
+  --ac-surface-low: #1a1b20; /* 鍛鐵按鈕／標籤 */
+  --ac-panel: #1b1410; /* 陳年橡木卡片／播報底 */
+  --ac-surface-high: #2f3036; /* 高層次容器 */
+  --ac-panel-hi: #372f22; /* 暖古銅深層 */
+  --ac-track: #2f3036;
+  --ac-border-subtle: #4e4637;
 
   /* 文字 */
-  --ac-parchment: #e6d5b8;
+  --ac-parchment: #e6d5b8; /* 羊皮紙主文 */
+  --ac-on-surface-variant: #d2c5b1; /* 石岩副文 */
   --ac-parchment-deep: #cdb78f;
   --ac-ink: #1b1410;
+  --ac-on-primary: #261900; /* 金色按鈕上的文字 */
   --ac-text-danger: #ff6b5e;
 
-  /* 品牌色：古銅金框線、血紅封印、法印藍 */
+  /* 品牌色：古銅暗金、血紅封印、法印秘藍 */
   --ac-gold: #c89b3c;
+  --ac-gold-container: #412d00;
+  --ac-on-gold-container: #ffdea4;
   --ac-blood: #8c1d18;
   --ac-blood-deep: #5a1410;
+  --ac-blood-container: #690004;
+  --ac-on-blood: #ffdad5;
   --ac-arcane: #3b82f6;
   --ac-arcane-deep: #1e3a6e;
+  --ac-arcane-container: #002e6a;
+  --ac-on-arcane-container: #d8e2ff;
   --ac-arcane-bg: #10172a;
   --ac-arcane-bg-hi: #16203a;
+  --ac-warning: #d2a444;
+  --ac-success: #4e7a58;
 
-  /* 卡片稀有度邊框 */
-  --ac-rarity-common: #7a7f88;
-  --ac-rarity-rare: #3b82f6;
+  /* 邊框 */
+  --ac-outline: #807665;
+  --ac-outline-variant: #4e4637;
+
+  /* 卡片稀有度邊框：灰鐵普通、藍寶稀有、古銅金傳說 */
+  --ac-rarity-common: #5e5e64;
+  --ac-rarity-rare: #2573e6;
   --ac-rarity-legendary: #c89b3c;
 
   /* 字體：零外部請求的本機跨平台堆疊（拉丁／繁中／日／韓／越）。命名字型若本機已安裝即採用；絕不載入 CDN 字體。 */
   --ac-font-serif: "Cinzel", "Noto Serif TC", "Noto Serif JP", "Noto Serif KR", "Be Vietnam Pro", Georgia, "Songti TC", "PMingLiU", "Hiragino Mincho ProN", "Yu Mincho", "Apple SD Gothic Neo", "Malgun Gothic", "Times New Roman", serif;
   --ac-font-sans: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", "Be Vietnam Pro", "PingFang TC", "Hiragino Sans", "Malgun Gothic", "Microsoft JhengHei", "Yu Gothic", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ac-font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "Liberation Mono", Menlo, monospace;
 
-  /* 形狀與陰影 */
+  /* 形狀與陰影：按鈕／標籤 4px、面板／塔羅卡 6–8px、回合膠囊 full */
   --ac-radius-sm: 0.25rem;
-  --ac-radius-md: 0.375rem;
-  --ac-radius-lg: 0.5rem;
+  --ac-radius-md: 0.5rem;
+  --ac-radius-lg: 0.75rem;
   --ac-shadow-card: 0 2px 6px #000a;
   --ac-shadow-glow: 0 0 14px var(--ac-gold);
+
+  /* 微動效 */
+  --ac-ease-press: ease-out;
+  --ac-ease-card-lift: cubic-bezier(0.2, 0, 0, 1);
+  --ac-ease-toast: ease-in-out;
+  --ac-dur-press: 100ms;
+  --ac-dur-card-lift: 180ms;
+  --ac-dur-toast: 240ms;
 }
 
 @theme inline {
   --color-ac-bg: var(--ac-bg);
+  --color-ac-surface-lowest: var(--ac-surface-lowest);
   --color-ac-surface: var(--ac-surface);
+  --color-ac-surface-low: var(--ac-surface-low);
+  --color-ac-surface-high: var(--ac-surface-high);
   --color-ac-panel: var(--ac-panel);
   --color-ac-panel-hi: var(--ac-panel-hi);
   --color-ac-track: var(--ac-track);
   --color-ac-parchment: var(--ac-parchment);
+  --color-ac-muted: var(--ac-on-surface-variant);
   --color-ac-ink: var(--ac-ink);
+  --color-ac-on-primary: var(--ac-on-primary);
   --color-ac-danger: var(--ac-text-danger);
   --color-ac-gold: var(--ac-gold);
+  --color-ac-gold-container: var(--ac-gold-container);
+  --color-ac-on-gold-container: var(--ac-on-gold-container);
   --color-ac-blood: var(--ac-blood);
   --color-ac-blood-deep: var(--ac-blood-deep);
+  --color-ac-on-blood: var(--ac-on-blood);
   --color-ac-arcane: var(--ac-arcane);
+  --color-ac-arcane-container: var(--ac-arcane-container);
+  --color-ac-on-arcane-container: var(--ac-on-arcane-container);
   --color-ac-arcane-bg: var(--ac-arcane-bg);
   --color-ac-arcane-bg-hi: var(--ac-arcane-bg-hi);
+  --color-ac-warning: var(--ac-warning);
+  --color-ac-success: var(--ac-success);
+  --color-ac-outline: var(--ac-outline);
+  --color-ac-outline-variant: var(--ac-outline-variant);
+  --color-ac-rare: var(--ac-rarity-rare);
+  --color-ac-common: var(--ac-rarity-common);
   --font-serif: var(--ac-font-serif);
   --font-sans: var(--ac-font-sans);
+  --font-mono: var(--ac-font-mono);
+  --radius-sm: var(--ac-radius-sm);
+  --radius-md: var(--ac-radius-md);
+  --radius-lg: var(--ac-radius-lg);
 }

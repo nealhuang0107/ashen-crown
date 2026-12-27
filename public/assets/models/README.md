@@ -39,7 +39,7 @@
 - 狀態切換使用 `THREE.AnimationMixer`，**0.15 秒 cross-fade**；`attack_*`、`block`、`death` 為單次播放（LoopOnce、停在最後一格），播放速度會依該段演出時長自動調整。
 - 沒有定義的狀態會回退到 `idle` clip；連 `idle` 也沒有時，改用程式位移動畫（前衝、後仰、倒地），仍然看得出動作。
 - `glbUrl` 為 `null`、檔案不存在或載入失敗 → 無縫回退程式化關節人形（不會報錯）。
-- 沒有任何 `.glb` 時**零額外網路請求**（含 Draco 解碼器）。使用 Draco 壓縮的模型若未設定 `draco.decoderPath`，會採用 `@react-three/drei` 預設的 CDN 解碼器；離線 PWA 請自行把解碼器放在本機並設定路徑，且加入 Service Worker 預快取。
+- 沒有任何 `.glb` 時**零額外網路請求**（含 Draco 解碼器）。Draco 解碼器**自託管**在 `public/draco/`（`manifest.json` 的 `draco.decoderPath` 預設為 `/draco/`），程式不使用任何外部 CDN；解碼器**不進 Service Worker 預快取**，而是 runtime CacheFirst（第一次實際載入 `.glb` 時才快取，之後離線可用）。若要改放別處，修改 `draco.decoderPath`。
 
 ## 3. 從 Mixamo / Meshy / Tripo 匯出
 

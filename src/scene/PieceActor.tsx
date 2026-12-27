@@ -11,7 +11,7 @@ import { applyPose } from './animation/poses';
 import { sampleTrack } from './animation/sample';
 import { restYaw } from './animation/plan';
 import type { PieceSample, PieceTrack } from './animation/types';
-import { resolveEntry, useManifest, type ModelEntry } from './modelManifest';
+import { DEFAULT_DRACO_PATH, resolveEntry, useManifest, type ModelEntry } from './modelManifest';
 import { squareToWorld } from './coords';
 
 /** 將目前演出中的軌道以 pieceId 快速索引 */
@@ -146,7 +146,7 @@ function ProceduralActor(p: ActorProps) {
 }
 
 function GlbActor({ entry, dracoPath, ...p }: ActorProps & { entry: ModelEntry; dracoPath: string | null }) {
-  const gltf = useGLTF(entry.glbUrl!, dracoPath ?? true);
+  const gltf = useGLTF(entry.glbUrl!, dracoPath ?? DEFAULT_DRACO_PATH);
   const puppet = useMemo(() => glbPuppet(createGlbParts(gltf.scene, gltf.animations, entry)), [gltf, entry]);
   useEffect(() => () => void puppet.root.clear(), [puppet]);
   return <Shell puppet={puppet} p={p} />;

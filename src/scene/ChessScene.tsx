@@ -40,7 +40,24 @@ function Bridge({ resetTick }: { resetTick: number }) {
   const { camera, gl, size } = useThree();
   const controls = useRef<OrbitControlsImpl>(null);
   // 依長寬比拉遠鏡頭，確保直向視窗也能完整看到 8 欄；resize 時重新套用並記錄為「重置視角」基準
-  const scale = cameraDistanceScale(size.width / size.height);
+  const insets = useGameStore((st) => st.hudInsets);
+  const free = Math.max(1, size.height - insets.top - insets.bottom);
+  // HUD 遮擋越多，鏡頭略為拉遠（上限 1.3×），並把畫面中心移到兩個 HUD 之間
+  const fit = Math.min(1.3, Math.max(1, (size.height * 0.8) / free));
+  const scale = cameraDistanceScale(size.width / size.height) * fit;
+  useEffect(() => {
+    const dy = Math.round((insets.bottom - insets.top) / 2);
+    const cam = camera as THREE.PerspectiveCamera;
+    if (dy !== 0 && cam.isPerspectiveCamera) cam.setViewOffset(size.width, size.height, 0, dy, size.width, size.height);
+    else if (cam.isPerspectiveCamera) cam.clearViewOffset();
+    cam.updateProjectionMatrix();
+    return () => {
+      if (cam.isPerspectiveCamera) {
+        cam.clearViewOffset();
+        cam.updateProjectionMatrix();
+      }
+    };
+  }, [camera, insets.top, insets.bottom, size.width, size.height]);
   useEffect(() => {
     camera.position.set(CAMERA_TARGET[0] + CAMERA_OFFSET[0] * scale, CAMERA_TARGET[1] + CAMERA_OFFSET[1] * scale, CAMERA_TARGET[2] + CAMERA_OFFSET[2] * scale);
     camera.lookAt(...CAMERA_TARGET);

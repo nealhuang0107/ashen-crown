@@ -55,6 +55,9 @@ export interface UiState {
   log: I18nMsg | null;
   /** 演出鎖定：true 時禁止落子與施法（設定、語系、畫質、認輸等仍可用） */
   isAnimating: boolean;
+  /** HUD 上下遮擋高度（px）：3D 鏡頭據此把棋盤置於兩者之間 */
+  hudInsets: { top: number; bottom: number };
+  setHudInsets: (top: number, bottom: number) => void;
   /** 系統「減少動態效果」偏好（動畫以 2.5× 播放） */
   reducedMotion: boolean;
   anim: ActiveAnim | null;
@@ -174,7 +177,7 @@ export const useGameStore = create<UiState>((set, get) => {
 
   return {
     game: null, opponent: null, playerLoadout: null, ctx: null, reward: null, settled: false, selected: null, selectedMoves: [], inspectCard: null, castingCard: null,
-    castOptions: [], swapFirst: null, aiThinking: false, aiBanner: null, log: null, isAnimating: false, reducedMotion: prefersReducedMotion(), anim: null, animationSpeed: useMetaStore.getState().save.settings.animationSpeed ?? 'normal', quality: useMetaStore.getState().save.settings.quality, muted: useMetaStore.getState().save.settings.muted,
+    castOptions: [], swapFirst: null, aiThinking: false, aiBanner: null, log: null, isAnimating: false, hudInsets: { top: 0, bottom: 0 }, setHudInsets: (top, bottom) => { const h = get().hudInsets; if (h.top !== top || h.bottom !== bottom) set({ hudInsets: { top, bottom } }); }, reducedMotion: prefersReducedMotion(), anim: null, animationSpeed: useMetaStore.getState().save.settings.animationSpeed ?? 'normal', quality: useMetaStore.getState().save.settings.quality, muted: useMetaStore.getState().save.settings.muted,
     contextLost: false, epoch: 0,
 
     newGame: (opponentIdx = 0, opts = {}) => {

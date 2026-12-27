@@ -4,6 +4,7 @@
 html, body, #root { height: 100%; margin: 0; }
 body {
   background: var(--ac-bg);
+  color: var(--ac-parchment);
   font-family: var(--ac-font-serif);
   overscroll-behavior: none;
   -webkit-user-select: none;
@@ -13,3 +14,14 @@ body {
 canvas { display: block; touch-action: none; }
 /* 多語長字串保護：按鈕與標籤允許換行，避免溢位 */
 button { overflow-wrap: anywhere; }
+/* 手牌橫向捲動：隱藏捲軸（仍可手指橫滑） */
+.hand-scroll { scrollbar-width: none; -ms-overflow-style: none; -webkit-overflow-scrolling: touch; }
+.hand-scroll::-webkit-scrollbar { display: none; }
+/* 微動效權杖 */
+.t-press { transition: color var(--ac-dur-press) var(--ac-ease-press), background-color var(--ac-dur-press) var(--ac-ease-press), border-color var(--ac-dur-press) var(--ac-ease-press), transform var(--ac-dur-press) var(--ac-ease-press); }
+.t-lift { transition: transform var(--ac-dur-card-lift) var(--ac-ease-card-lift), box-shadow var(--ac-dur-card-lift) var(--ac-ease-card-lift); }
+.t-toast { transition: opacity var(--ac-dur-toast) var(--ac-ease-toast); }
+.emboss { text-shadow: 0 1px 0 #0009, 0 0 18px rgb(200 155 60 / 0.35), 0 -1px 0 #fff3; }
+@media (prefers-reduced-motion: reduce) {
+  .t-press, .t-lift, .t-toast { transition-duration: 0.01ms; }
+}

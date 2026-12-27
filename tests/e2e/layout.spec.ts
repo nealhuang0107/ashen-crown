@@ -3,7 +3,8 @@ import { startGame, watchErrors } from './helpers';
 
 type Rect = { x: number; y: number; width: number; height: number };
 const overlap = (a: Rect, b: Rect) => a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
-const BTNS = ['btn-reset-view', 'btn-settings', 'btn-codex', 'btn-mute', 'btn-resign'];
+const BTNS = ['btn-reset-view', 'btn-quality', 'btn-mute', 'btn-settings', 'btn-resign'];
+const inside = (inner: Rect, outer: Rect) => inner.x >= outer.x - 0.5 && inner.y >= outer.y - 0.5 && inner.x + inner.width <= outer.x + outer.width + 0.5 && inner.y + inner.height <= outer.y + outer.height + 0.5;
 
 type Store = { getState: () => { game: Record<string, unknown> & { sides: { w: Record<string, unknown> } } }; setState: (p: unknown) => void };
 
@@ -57,7 +58,7 @@ for (const n of [0, 1, 3]) {
       expect(b, id).toBeTruthy();
       expect(b.x + b.width, `${id} right`).toBeLessThanOrEqual(vp.width + 0.5);
       expect(b.y + b.height, `${id} bottom`).toBeLessThanOrEqual(vp.height + 0.5);
-      expect(overlap(hud, b), `${id} 與 hud-top 重疊`).toBe(false);
+      expect(inside(b, hud), `${id} 應位於頂部 HUD 條內`).toBe(true);
       for (const r of rects) expect(overlap(r, b), `${id} 與其他按鈕重疊`).toBe(false);
       rects.push(b);
     }
@@ -69,7 +70,7 @@ test('[BUG-04] 打開天氣說明後 HUD 變高，按鈕仍不重疊', async ({ 
   await setWeather(page, 3);
   await page.getByTestId('hud-weather').locator('button').first().click();
   const hud = (await page.getByTestId('hud-top').boundingBox())!;
-  for (const id of BTNS) expect(overlap(hud, (await page.getByTestId(id).boundingBox())!), id).toBe(false);
+  for (const id of BTNS) expect(inside((await page.getByTestId(id).boundingBox())!, hud), id).toBe(true);
 });
 
 test('[BUG-05] 預設視角：8×8 棋盤四角與八個欄位中心皆在視窗內（完整可見）', async ({ page }) => {

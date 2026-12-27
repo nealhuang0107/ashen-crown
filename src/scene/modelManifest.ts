@@ -3,6 +3,9 @@ import { useEffect, useState } from 'react';
 import type { PieceType } from '../engine/types';
 import type { AnimState } from './animation/types';
 
+/** 自託管 Draco 解碼器目錄（public/draco/）；絕不使用外部 CDN */
+export const DEFAULT_DRACO_PATH = `${import.meta.env.BASE_URL}draco/`;
+
 export type AnimationMap = Partial<Record<AnimState, string>>;
 
 export interface ModelEntry {
@@ -16,7 +19,7 @@ export interface ModelEntry {
 export type ModelManifest = Record<string, ModelEntry>;
 export interface ParsedManifest {
   models: ModelManifest;
-  /** Draco 解碼器路徑（可選）；未設定時採 drei 預設（僅在實際載入 .glb 時才會請求） */
+  /** Draco 解碼器路徑（可選）；未設定時使用自託管的 DEFAULT_DRACO_PATH（僅在實際載入 .glb 時才會請求） */
   dracoDecoderPath: string | null;
 }
 

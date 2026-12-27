@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { workboxOptions } from './pwa.config';
 
 export default defineConfig({
   plugins: [
@@ -28,13 +29,7 @@ export default defineConfig({
           { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: {
-        // png 與 webmanifest 由外掛（manifest 圖示、includeAssets）加入，這裡不再 glob，避免預快取清單重複
-        globPatterns: ['**/*.{js,css,html,svg,json,glb}'],
-        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-        navigateFallback: '/index.html',
-        cleanupOutdatedCaches: true,
-      },
+      workbox: workboxOptions,
     }),
   ],
   build: {

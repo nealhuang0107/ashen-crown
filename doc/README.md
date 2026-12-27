@@ -3,7 +3,8 @@
 | 路徑 | 內容 |
 |---|---|
 | [spec/ashen-crown-design-v1.3.md](spec/ashen-crown-design-v1.3.md) | 遊戲設計規格書 v1.3 |
-| [spec/ashen-crown-v2-design.md](spec/ashen-crown-v2-design.md) | v2.0 系統開發規格書（Phase 2A：五國語系＋3D 關節人形） |
+| [spec/ashen-crown-v2-design.md](spec/ashen-crown-v2-design.md) | v2.x 系統開發規格書（Phase 2A 五國語系＋3D 關節人形；Phase 2B Stitch UI 全 6 頁；v2.1.1 裁定） |
+| [dev/v2-phase2a-notes.md](dev/v2-phase2a-notes.md) | v2.0 開發備忘（i18n、3D 人形、Stitch UI、驗收對照） |
 | [plans/v2-phase2a-plan.md](plans/v2-phase2a-plan.md) | v2.0 Phase 2A 實作計畫與決策紀錄 |
 | [plans/m1-engine-plan.md](plans/m1-engine-plan.md) | M1 引擎開發計畫 |
 | [dev/engine-and-milestones.md](dev/engine-and-milestones.md) | 引擎 API 速覽與 M1～M3 實作說明 |

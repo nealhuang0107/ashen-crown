@@ -141,9 +141,9 @@ test('規則圖鑑：開啟、分頁切換、關閉', async ({ page }) => {
   await expect(page.locator('[data-testid^="codex-entry-u_"]')).toHaveCount(10);
   await page.getByTestId('codex-tab-spells').click();
   await expect(page.locator('[data-testid^="codex-entry-s_"]')).toHaveCount(12);
-  await page.getByTestId('codex-tab-weather').click();
-  await expect(page.getByTestId('codex-panel-weather')).toContainText('區 A');
-  await expect(page.getByTestId('codex-panel-weather')).toContainText('傾盆大雨');
+  await page.getByTestId('codex-tab-rules').click(); // v2.1：天氣與基礎規則合併為「核心規則與天氣」
+  await expect(page.getByTestId('codex-panel-rules')).toContainText('區 A');
+  await expect(page.getByTestId('codex-panel-rules')).toContainText('傾盆大雨');
   await page.getByTestId('codex-close').click();
   await expect(page.getByTestId('codex')).toHaveCount(0);
 });
@@ -154,7 +154,6 @@ test('音效開關寫入存檔並於重新整理後保留', async ({ page }) => 
   await page.getByTestId('btn-mute').click();
   await expect(page.getByTestId('btn-mute')).toContainText('關');
   expect((await saveData(page)).settings.muted).toBe(true);
-  await page.getByTestId('btn-settings').click(); // 畫質切換在設定彈窗內
   await page.getByTestId('btn-quality').click();
   expect((await saveData(page)).settings.quality).toBe('eco');
 });

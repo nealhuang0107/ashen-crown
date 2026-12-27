@@ -1,7 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { LOCALES, auditLayout, overlap, seedLocale, setHand, setWeather, startGame, watchErrors, type Loc, type Rect } from './helpers';
 
-const BTNS = ['btn-reset-view', 'btn-settings', 'btn-codex', 'btn-mute', 'btn-resign'];
+const BTNS = ['btn-reset-view', 'btn-quality', 'btn-mute', 'btn-settings', 'btn-resign'];
+const inside = (inner: Rect, outer: Rect) => inner.x >= outer.x - 0.5 && inner.y >= outer.y - 0.5 && inner.x + inner.width <= outer.x + outer.width + 0.5 && inner.y + inner.height <= outer.y + outer.height + 0.5;
 const shot = (page: Page, name: string, project: string) => page.screenshot({ path: `doc/screenshots/v2/${name}-${project}.png` });
 /** 截圖：桌面與 iPhone 各語系都留存；iPad 只留英文（其餘語系僅做版面檢查） */
 const keepShot = (project: string, loc: Loc) => project !== 'ipad' || loc === 'en';
@@ -42,7 +43,7 @@ for (const loc of LOCALES) {
       for (const id of BTNS) {
         const b = (await page.getByTestId(id).boundingBox())!;
         expect(b.x + b.width, `${id} right`).toBeLessThanOrEqual(vp.width + 0.5);
-        expect(overlap(hud, b), `${id} 與 hud-top`).toBe(false);
+        expect(inside(b, hud), `${id} 應位於 hud-top 內`).toBe(true);
         for (const r of rects) expect(overlap(r, b), `${id} 與其他按鈕`).toBe(false);
         rects.push(b);
       }
@@ -58,7 +59,7 @@ for (const loc of LOCALES) {
       // 天氣說明展開後仍不重疊
       await page.getByTestId('hud-weather').locator('button').first().click();
       const hud2 = (await page.getByTestId('hud-top').boundingBox())!;
-      for (const id of BTNS) expect(overlap(hud2, (await page.getByTestId(id).boundingBox())!), id).toBe(false);
+      for (const id of BTNS) expect(inside((await page.getByTestId(id).boundingBox())!, hud2), id).toBe(true);
       if (keepShot(info.project.name, loc)) await shot(page, `battle-${loc}`, info.project.name);
       // 設定彈窗：五種語言可見、動畫速度可選、不溢位
       await page.getByTestId('btn-settings').click();
@@ -102,9 +103,10 @@ for (const loc of LOCALES) {
       await page.getByTestId('btn-back').click();
       // 圖鑑 4 個分頁
       await page.getByTestId('menu-codex').click();
-      for (const tab of ['units', 'spells', 'weather', 'rules']) {
+      for (const tab of ['units', 'spells', 'rules']) {
         await page.getByTestId(`codex-tab-${tab}`).click();
         expect(await auditLayout(page), `codex ${tab}`).toEqual([]);
+        if (tab === 'spells' && keepShot(info.project.name, loc)) await shot(page, `codex-${loc}`, info.project.name);
       }
       expect(errors).toEqual([]);
     });

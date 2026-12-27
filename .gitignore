@@ -3,3 +3,7 @@ dist
 playwright-report
 test-results
 *.tsbuildinfo
+
+# Stitch 設計稿原檔（約 12MB）不入版控；插畫已壓縮為 public/assets/ui/*.webp
+stitch_*.zip
+stitch_*/

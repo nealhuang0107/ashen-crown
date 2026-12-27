@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "draco": { "decoderPath": "/draco/" },
   "_comment": "unitId 或標準棋子 key（std_pawn/std_knight/std_bishop/std_rook/std_queen/std_king）→ glbUrl。glbUrl 為 null 或檔案不存在／載入失敗時，自動回退程式化關節人形（src/scene/character）。animations 為「動作狀態 → glb 內 AnimationClip 名稱」映射，可省略；未定義的狀態回退 idle clip 或程式位移動畫。draco.decoderPath 為可選的本機 Draco 解碼器路徑（沒有 .glb 時不會有任何額外網路請求）。範例見 README.md。",
   "models": {
     "std_pawn": { "glbUrl": null, "scale": 1, "yOffset": 0, "rotationY": 0 },
