@@ -72,7 +72,7 @@ test('截圖：戰役、編隊、酒館、圖鑑', async ({ page }, info) => {
   await page.getByTestId('menu-codex').click();
   await page.getByTestId('codex-tab-units').click();
   await page.screenshot({ path: 'doc/screenshots/codex.png' });
-  await page.getByTestId('codex-tab-weather').click();
+  await page.getByTestId('codex-tab-rules').click();
   await page.screenshot({ path: 'doc/screenshots/codex-weather.png' });
 });
 

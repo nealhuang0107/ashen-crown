@@ -53,21 +53,30 @@ export function BattleHUD({ onResetView }: { onResetView: () => void }) {
   const topRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLElement>(null);
   const setHudInsets = s.setHudInsets;
-  // 回報 HUD 上下遮擋高度，供 3D 鏡頭把棋盤置於兩者之間
+  // 回報 HUD 上下遮擋高度，供 3D 鏡頭把棋盤置於兩者之間。每次渲染後同步量測（手牌增減立即生效），並以 ResizeObserver／resize 補捉尺寸變動。
+  const report = () => {
+    const top = topRef.current, bottom = bottomRef.current;
+    if (!top || !bottom || activeRef.current) return;
+    setHudInsets(Math.round(top.getBoundingClientRect().bottom), Math.round(window.innerHeight - bottom.getBoundingClientRect().top));
+  };
+  const reportRef = useRef(report);
+  reportRef.current = report;
   useLayoutEffect(() => {
+    reportRef.current();
+  });
+  useEffect(() => {
     const top = topRef.current, bottom = bottomRef.current;
     if (!top || !bottom) return;
-    const report = () => activeRef.current || setHudInsets(Math.round(top.getBoundingClientRect().bottom), Math.round(window.innerHeight - bottom.getBoundingClientRect().top));
-    report();
-    const ro = new ResizeObserver(report);
+    const run = () => reportRef.current();
+    const ro = new ResizeObserver(run);
     ro.observe(top);
     ro.observe(bottom);
-    window.addEventListener('resize', report);
+    window.addEventListener('resize', run);
     return () => {
       ro.disconnect();
-      window.removeEventListener('resize', report);
+      window.removeEventListener('resize', run);
     };
-  }, [setHudInsets, hasGame]);
+  }, [hasGame]);
   const over0 = !!game && game.status !== 'playing';
   const settle = s.settle;
   useEffect(() => {

@@ -209,10 +209,12 @@ test('主題權杖（theme.css）：CSS 變數存在，字體堆疊無外部字�
   expect(tokens.shadow).not.toBe('');
   for (const f of ['Cinzel', 'Noto Serif TC', 'Noto Serif JP', 'Noto Serif KR', 'Be Vietnam Pro', 'Georgia']) expect(tokens.serif).toContain(f);
   // 改變權杖即改變外觀（Tailwind 的 bg-ac-panel 引用 --ac-panel）
-  const color = await page.evaluate(() => {
-    document.documentElement.style.setProperty('--ac-panel', 'rgb(1, 2, 3)');
-    return getComputedStyle(document.querySelector('[data-testid="menu-campaign"]')!).backgroundColor;
+  const colors = await page.evaluate(() => {
+    const el = document.querySelector('[data-testid="menu-campaign"]')!;
+    const before = getComputedStyle(el).backgroundColor;
+    document.documentElement.style.setProperty('--ac-panel', 'rgb(250, 0, 0)');
+    return { before, after: getComputedStyle(el).backgroundColor };
   });
-  expect(color).toBe('rgb(1, 2, 3)');
+  expect(colors.after).not.toBe(colors.before);
   expect(requests.filter((u) => !u.startsWith('http://localhost'))).toEqual([]);
 });

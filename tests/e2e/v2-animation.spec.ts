@@ -8,6 +8,8 @@ type Win = { __ashenStore: { getState: () => Record<string, unknown> & { anim: {
 async function inject(page: Page, spec: string[], opts: Parameters<typeof build>[1] = {}) {
   const g = build(spec, { hand: { w: [], b: [] }, ...opts });
   await page.evaluate((game) => (window as never as Win).__ashenStore.setState({ game }), g);
+  // 手牌變空會改變 HUD 高度 → 鏡頭重新取景；等待畫面穩定後再以投影座標點擊
+  await page.waitForTimeout(700);
   return g;
 }
 /** 拉近鏡頭（沿目標方向縮放），讓人形與動作在截圖中清楚可見 */
@@ -63,13 +65,13 @@ test.describe('3D 人形動作演出', () => {
     await startGame(page);
     const touch = info.project.name !== 'desktop';
     await inject(page, ['wk@e1', 'bk@h8', 'wr@d2', 'bp@d4', 'wp@a2', 'bp@a7']);
-    await zoom(page, 0.7);
     await holdOn(page, 30_000);
     await clickSquare(page, 'd2', touch);
     await clickSquare(page, 'd4', touch);
     await expect.poll(() => page.evaluate(() => (window as never as Win).__ashenStore.getState().isAnimating)).toBe(true);
     const dur = await page.evaluate(() => (window as never as Win).__ashenStore.getState().anim!.plan.duration);
     expect(dur).toBeLessThanOrEqual(0.95);
+    await zoom(page, 0.7);
     await freezeAndShoot(page, 0.4, 'anim-melee', info.project.name);
     await freezeAndShoot(page, 0.62, 'anim-melee-death', info.project.name);
     await release(page);
@@ -84,13 +86,13 @@ test.describe('3D 人形動作演出', () => {
     await startGame(page);
     const touch = info.project.name !== 'desktop';
     await inject(page, ['wk@e1', 'bk@h8', 'wb:u_ranger@d2', 'bp@d4', 'wp@a2', 'bp@a7']);
-    await zoom(page, 0.7);
     await holdOn(page, 30_000);
     await clickSquare(page, 'd2', touch);
     await expect.poll(() => page.evaluate(() => JSON.stringify((window as never as { __ashenStore: { getState: () => { selectedMoves: { kind: string; to: number }[] } } }).__ashenStore.getState().selectedMoves.filter((m) => m.kind === 'shoot')))).toContain('shoot');
     await clickSquare(page, 'd4', touch);
     await expect.poll(() => page.evaluate(() => (window as never as Win).__ashenStore.getState().isAnimating)).toBe(true);
     expect(await page.evaluate(() => (window as never as Win).__ashenStore.getState().anim!.plan.duration)).toBeCloseTo(0.75, 2);
+    await zoom(page, 0.7);
     await freezeAndShoot(page, 0.12, 'anim-ranged-draw', info.project.name);
     await freezeAndShoot(page, 0.3, 'anim-ranged', info.project.name);
     await release(page);
@@ -105,7 +107,6 @@ test.describe('3D 人形動作演出', () => {
     await startGame(page);
     const touch = info.project.name !== 'desktop';
     await inject(page, ['wk@e1', 'bk@h8', 'wr@d2', 'bp:u_vanguard*@d4', 'wp@a2', 'bp@a7']);
-    await zoom(page, 0.7);
     await holdOn(page, 30_000);
     await clickSquare(page, 'd2', touch);
     await clickSquare(page, 'd4', touch);
@@ -113,6 +114,7 @@ test.describe('3D 人形動作演出', () => {
     const dur = await page.evaluate(() => (window as never as Win).__ashenStore.getState().anim!.plan.duration);
     expect(dur).toBeLessThanOrEqual(0.95);
     expect(dur).toBeGreaterThanOrEqual(0.69);
+    await zoom(page, 0.7);
     await freezeAndShoot(page, 0.42, 'anim-block', info.project.name);
     await freezeAndShoot(page, 0.7, 'anim-block-retreat', info.project.name);
     await release(page);
@@ -144,9 +146,9 @@ test.describe('3D 人形動作演出', () => {
     await seedLocale(page, 'en');
     await startGame(page);
     const touch = info.project.name !== 'desktop';
+    await page.getByTestId('btn-quality').click(); // → eco（HUD 鍛鐵按鈕）
     await page.getByTestId('btn-settings').click();
     await page.getByTestId('btn-anim-fast').click();
-    await page.getByTestId('btn-quality').click(); // → eco
     await page.getByTestId('settings-close').click();
     const save = await page.evaluate(() => JSON.parse(localStorage.getItem('ashen_crown_save_v1')!).settings);
     expect(save).toMatchObject({ animationSpeed: 'fast', quality: 'eco' });
