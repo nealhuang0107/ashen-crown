@@ -4,6 +4,7 @@
 |---|---|
 | [spec/ashen-crown-design-v1.3.md](spec/ashen-crown-design-v1.3.md) | 遊戲設計規格書 v1.3 |
 | [spec/ashen-crown-v2-design.md](spec/ashen-crown-v2-design.md) | v2.x 系統開發規格書（Phase 2A 五國語系＋3D 關節人形；Phase 2B Stitch UI 全 6 頁；v2.1.1 裁定） |
+| [dev/v2-handoff-report.md](dev/v2-handoff-report.md) | v2.0 交付報告（完成清單、測試摘要、WebP 大小表、假設與限制、驗收重點） |
 | [dev/v2-phase2a-notes.md](dev/v2-phase2a-notes.md) | v2.0 開發備忘（i18n、3D 人形、Stitch UI、驗收對照） |
 | [plans/v2-phase2a-plan.md](plans/v2-phase2a-plan.md) | v2.0 Phase 2A 實作計畫與決策紀錄 |
 | [plans/m1-engine-plan.md](plans/m1-engine-plan.md) | M1 引擎開發計畫 |
@@ -15,7 +16,7 @@
 | [qa/screenshots/](qa/screenshots/) | QA 報告引用的截圖 |
 | [deploy/cloudflare-pages.md](deploy/cloudflare-pages.md) | Cloudflare Pages 部署步驟 |
 | [screenshots/](screenshots/) | 遊戲畫面截圖（由 Playwright `screenshots.spec.ts` 產生） |
-| [screenshots/v2/](screenshots/v2/) | v2.0 Phase 2A 截圖（五語系對局、3D 人形、移動／近戰／射擊／破甲） |
+| [screenshots/v2/](screenshots/v2/) | v2.0 截圖（五語系 6 頁、3D 人形、移動／近戰／射擊／破甲；JPEG） |
 
 ## 其他
 
