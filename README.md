@@ -1,39 +1,66 @@
 # 灰燼王座：秘法棋局（Ashen Crown: Arcane Gambit）
 
-規格書：`docs/spec/ashen-crown-design-v1.3.md`；M1 計畫：`docs/plans/m1-engine-plan.md`。
+結合西洋棋與卡牌收集的 3D 網頁遊戲：在 8×8 棋盤上對弈，並以魔法卡與天氣卡改變戰局。MVP 已通過驗收。
+
+## 遊戲特色
+
+- **3D 棋局**：React Three Fiber 繪製，可旋轉／縮放視角；支援桌機、iPad 與手機直向。
+- **魔法與天氣**：每局可施放魔法卡；天氣卡影響戰區，到期效果與將死判定已統一處理。
+- **AI 對手**：Web Worker 內運算，三種難度，另有 5 位酒館頭目依序解鎖。
+- **收集循環**：戰役／自由對戰賺金幣，酒館抽卡包（含重複折算與傳說保底），牌組編隊（16 槽位、統御 20 點、10 張魔法）。
+- **本機存檔**：`localStorage` 存檔，含版本遷移與損毀回退。
+- **PWA 離線**：可安裝、離線遊玩；音效為程式合成。
+
+## 需求環境
+
+- Node.js 20 以上（開發使用 24）與 npm
+- 現代瀏覽器（需支援 WebGL）
+
+## 本機開發
 
 ```
-npm run dev        # Vite 開發伺服器
+npm install
+npm run dev        # http://localhost:5173
+```
+
+## PWA 預覽
+
+```
 npm run build      # tsc --noEmit + vite build
-npm test           # Vitest（引擎單元／AI 測試）
-npm run test:e2e   # Playwright（M3 才有實質案例；需先 npx playwright install）
+npm run preview    # http://localhost:4173（可驗證離線／安裝）
 ```
 
-## 引擎 API 速覽（`src/engine/index.ts`）
+## 測試
 
-- `createGame({ white, black, seed })` → `GameState`（純資料，可 structuredClone／傳入 Worker）
-- `legalMoves(state)`、`legalCasts(state)`、`playMove(state, move)`、`playSpell(state, cast)`、`resign`
-- `state.status`：`playing | checkmate | stalemate | draw | king_captured | resigned`；`state.rescueAvailable` 表示可魔法解圍
-- AI：`chooseAction(state, { depth, timeMs?, seed? })` → `{ spell, move }`；瀏覽器端 `createAiClient()`（Web Worker）
-- 牌組：`validateUnitSlots / validateSpellDeck / autoFillSpellDeck`；抽卡：`openPack(input, rng)`（`createRng(seed)` 可注入）
+```
+npm test                         # Vitest 單元／引擎／AI／存檔測試
+npx playwright install chromium  # 首次執行 E2E 前安裝瀏覽器
+npm run test:e2e                 # Playwright（desktop／ipad／iphone／offline）
+npm run lint                     # ESLint
+```
 
-## M2：3D 對局
+E2E 會將截圖輸出到 `doc/screenshots/`。
 
-- 啟動：`npm run dev` → http://localhost:5173 ，選擇對手後開局（玩家執白，AI 在 Web Worker 計算）。
-- 操作：點選己方棋子顯示合法步（藍＝可走、紅＝可吃）；點手牌 → 放大檢視 →「施放」→ 點棋盤目標（天氣卡點戰區內任一格；暗影換位依序點兩顆；點空白取消）。滑鼠／單指拖曳旋轉、滾輪／雙指縮放（俯仰角 25°–75°）。
-- 結構：`src/store/gameStore.ts`（Zustand，唯一與引擎互動的 UI 狀態）、`src/scene/*`（R3F 3D）、`src/ui/*`（HUD）。
-- 抽換模型：`public/assets/models/README.md`。
-- E2E：`npx playwright install chromium` 後 `npm run test:e2e`（桌機 1280×800、iPad 1024×768 觸控模擬；使用 SwiftShader 軟體 WebGL）。
-- 截圖：`docs/screenshots/`（board / weather / hud / hud-casting）。
+## 替換外部 .glb 模型
 
-## M3：收集循環、酒館與 PWA
+編輯 `public/assets/models/manifest.json`，把對應 key 的 `glbUrl` 指向 `.glb` 檔即可，免改程式碼；載入失敗會自動回退程式化棋子。詳見 [`public/assets/models/README.md`](public/assets/models/README.md)。
 
-- 流程：主選單 → 酒館挑戰（5 位頭目依序解鎖、首勝奪卡）／自由對戰（入門 80、中階 110、高階 150 金幣）→ 對局結算（落敗 25、和局 40、3 回合內認輸 0）。
-- 牌組編隊：16 槽位＋統御 20 點＋10 張魔法驗證（`src/engine/deck.ts`）；不合法時「儲存」停用並顯示原因。HUD 統御顯示實際編隊。
-- 酒館：100 金幣一包，3 張翻牌動畫，重複卡折算，6 包傳說保底。
-- 存檔：`localStorage['ashen_crown_save_v1']`（`src/storage/saveStore.ts`）；版本遷移（v0→v1）、欄位修復、JSON 損毀回退（備份於 `ashen_crown_save_v1_corrupt`）、較新版本不覆寫。
-- 音效：`src/audio/soundEngine.ts` 程式合成；靜音時不建立任何音源（有 Vitest 驗證）。
-- PWA：`vite-plugin-pwa`（自動更新）、manifest、自製圖示（`scripts/make-icons.mjs` 產生）、Safe Area。
-- 啟動：開發 `npm run dev`（http://localhost:5173）；離線／PWA 驗證 `npm run build && npm run preview`（http://localhost:4173）。
-- E2E：`npm run test:e2e`（desktop／ipad／offline-desktop／offline-ipad 四個 project；離線測試會自動 build 並啟動 preview）。
-- 截圖：`docs/screenshots/`。
+## 部署（Cloudflare Pages）
+
+Connect to Git 選 `nealhuang0107/ashen-crown`；Production branch `main`；Framework preset Vite；Build command `npm run build`；Output `dist`；環境變數 `NODE_VERSION=22`。部署後於 iPad Safari 開網址 →分享→「加入主畫面」即可離線遊玩。詳見 [doc/deploy/cloudflare-pages.md](doc/deploy/cloudflare-pages.md)。
+
+## 文件導覽
+
+所有文件集中於 [`doc/`](doc/README.md)：
+
+- [`doc/spec/`](doc/spec/ashen-crown-design-v1.3.md) 規格書 v1.3
+- [`doc/plans/`](doc/plans/) 開發計畫
+- [`doc/dev/`](doc/dev/) 開發筆記與驗收備忘
+- [`doc/deploy/`](doc/deploy/cloudflare-pages.md) 部署說明
+- [`doc/qa/`](doc/qa/) 測試計畫與兩輪驗收報告
+- [`doc/screenshots/`](doc/screenshots/) 畫面截圖
+
+## 已知限制
+
+- **真機 Safari（iPhone／iPad）尚未驗證**：目前僅以 Playwright 模擬視窗與觸控驗證，WebGL、PWA 安裝與音效在真機 Safari 的行為待確認。
+- E2E 使用 SwiftShader 軟體 WebGL，效能數據不代表實機。
