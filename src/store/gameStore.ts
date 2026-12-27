@@ -22,7 +22,12 @@ export interface ActiveAnim {
   startedAt: number;
   /** 有效倍率（含 prefers-reduced-motion） */
   speed: number;
+  /** 除錯／截圖：凍結在計畫時間軸的指定秒數 */
+  freezeAt?: number;
 }
+
+/** 目前演出在計畫時間軸（1× 秒數）上的位置 */
+export const animClock = (a: ActiveAnim): number => a.freezeAt ?? ((performance.now() - a.startedAt) / 1000) * a.speed;
 
 export interface AiBanner {
   cardId: string;
@@ -79,7 +84,7 @@ export function setAiRunner(r: AiRunner | null) {
   aiRunner = r;
 }
 /** animate：瀏覽器內才播放演出（Node／Vitest 預設關閉，測試可開啟並搭配假計時器） */
-export const timing = { aiSpellBannerMs: 950, aiMoveDelayMs: 250, animate: typeof window !== 'undefined' };
+export const timing = { aiSpellBannerMs: 950, aiMoveDelayMs: 250, animate: typeof window !== 'undefined', /** 除錯／截圖用：演出結束後額外保持鎖定的毫秒數 */ holdMs: 0 };
 /** AI 施放破壞魔法：卡牌彈窗最後這段時間與目標演出重疊（規格 §3.5-1） */
 export const SPELL_OVERLAP_MS = 150;
 
@@ -110,7 +115,7 @@ export const useGameStore = create<UiState>((set, get) => {
     const id = ++animSeq;
     const speed = effectiveSpeed(useMetaStore.getState().save.settings.animationSpeed, prefersReducedMotion());
     set({ anim: { id, plan, startedAt: performance.now(), speed }, isAnimating: true });
-    return sleep((plan.duration * 1000) / speed + 30).then(() => {
+    return sleep((plan.duration * 1000) / speed + 30 + timing.holdMs).then(() => {
       if (get().anim?.id === id && get().epoch === epoch) set({ anim: null, isAnimating: false });
     });
   }

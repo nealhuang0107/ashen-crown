@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { useGameStore } from '../store/gameStore';
+import { animClock, useGameStore } from '../store/gameStore';
 import { sampleProjectile } from './animation/sample';
 import type { FxKind } from './animation/types';
 
@@ -48,7 +48,7 @@ export function CombatFx({ budget, eco }: { budget: number; eco: boolean }) {
     const a = useGameStore.getState().anim;
     // 新演出：重置已發射事件
     if (a && spawned.current.id !== a.id) spawned.current = { id: a.id, done: new Set() };
-    const t = a ? ((performance.now() - a.startedAt) / 1000) * a.speed : 0;
+    const t = a ? animClock(a) : 0;
     if (a && budget > 0) {
       a.plan.fx.forEach((fx, i) => {
         if (spawned.current.done.has(i) || t < fx.time) return;

@@ -4,7 +4,7 @@ import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import { useGameStore, targetSquares } from '../store/gameStore';
+import { useGameStore, targetSquares, timing } from '../store/gameStore';
 import { hasArmor, findKing, isInCheck } from '../engine/rules';
 import type { PieceType } from '../engine/types';
 import { BoardMesh, Candles, type Highlight } from './BoardMesh';
@@ -61,6 +61,7 @@ function Bridge({ resetTick }: { resetTick: number }) {
       return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
     };
     w.__ashenStore = useGameStore;
+    w.__ashenTiming = timing;
     w.__ashenCamera = camera;
   }, [camera, gl]);
   useEffect(() => {

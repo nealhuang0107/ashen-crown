@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import type { Color, PieceType } from '../engine/types';
-import { useGameStore, type ActiveAnim } from '../store/gameStore';
+import { animClock, useGameStore, type ActiveAnim } from '../store/gameStore';
 import { characterKey, getCharacterDef } from './character/defs';
 import { instantiate, setFade, type Rig } from './character/kit';
 import { createGlbParts, glbFallbackPose, type GlbPuppetParts } from './character/glb';
@@ -94,7 +94,7 @@ function Shell({ puppet, p }: { puppet: Puppet; p: ActorProps }) {
     const a = useGameStore.getState().anim;
     const tr = a ? trackFor(a, p.pieceId) : undefined;
     let s: PieceSample | null = null;
-    if (a && tr) s = sampleTrack(tr, ((performance.now() - a.startedAt) / 1000) * a.speed, p.color);
+    if (a && tr) s = sampleTrack(tr, animClock(a), p.color);
     if (s && tr && tr.segments.length > 0) {
       g.position.set(s.x, p.selected ? 0.05 : 0, s.z);
       ig.rotation.y = s.yaw;
