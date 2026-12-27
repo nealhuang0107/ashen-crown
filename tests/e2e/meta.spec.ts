@@ -154,6 +154,7 @@ test('音效開關寫入存檔並於重新整理後保留', async ({ page }) => 
   await page.getByTestId('btn-mute').click();
   await expect(page.getByTestId('btn-mute')).toContainText('關');
   expect((await saveData(page)).settings.muted).toBe(true);
+  await page.getByTestId('btn-settings').click(); // 畫質切換在設定彈窗內
   await page.getByTestId('btn-quality').click();
   expect((await saveData(page)).settings.quality).toBe('eco');
 });

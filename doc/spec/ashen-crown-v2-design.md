@@ -1,6 +1,6 @@
 # 《灰燼王座：秘法棋局》（Ashen Crown: Arcane Gambit）v2.0 系統開發規格書
 
-> **版本**：v2.0.1-Phase2A（已獲主人拍板啟動，並補齊 QA 5 項測試邊界裁定）  
+> **版本**：v2.1.1（Phase 2A ＋ Phase 2B Stitch UI 全面升級完整定案，含 Phase 2A 開發期 5 項細節確認）  
 > **日期**：2026-12-27  
 > **專案路徑**：`C:/work/ashen-crown`（基準分支：`main` `a81ce17`）  
 > **GitHub 儲存庫**：`https://github.com/nealhuang0107/ashen-crown`  
@@ -139,7 +139,7 @@
 
 ### 3.4 行動端效能護欄（iPhone / iPad Safari）
 - 所有 16 種人形幾何體（軀幹、四肢、盔甲、武器）與程式化 PBR 貼圖於模組層建立 **Shared Geometry / Shared Material Cache**，禁止每幀或每顆棋子重複生成貼圖與幾何。
-- 單一程式化關節人形上限 **≤ 500 triangles**（滿盤 32 顆總三角面數 ≤ 16,000），確保 iPhone / iPad Safari 流暢運行。
+- 單一程式化關節人形分級上限：**步兵／法師／領袖類 ≤ 550 triangles**、**騎兵類（含戰馬與騎士）≤ 850 triangles**（開局滿盤 32 顆總三角面數 ≤ 18,000），確保 iPhone / iPad Safari 流暢運行。
 - 省電模式（`quality: 'eco'`）：維持完整關節人形外觀與移動／揮砍動作，僅關閉披風次要擺動與額外擊中火花粒子；全場含天氣＋戰鬥總粒子數上限仍嚴格維持 **≤ 300**。
 
 ### 3.5 Phase 2A 測試邊界補充裁定（v2.0.1，與開發及 QA 鎖定一致）
@@ -158,28 +158,66 @@
    - 步兵／法師／領袖類單體 **≤ 550 triangles**、騎兵類（含戰馬與騎士）單體 **≤ 850 triangles**，且開局滿盤 32 顆總面數嚴格 **≤ 18,000 triangles**。
    - **禁止依賴未預快取之外部字體 CDN**；優先採用零外部請求之本機跨平台字體堆疊（涵蓋拉丁、繁中、日、韓、越文完整字形），若導入自訂字體須自託管 `.woff2` 並納入 SW 預快取，確保離線 PWA 模式 0 資源載入錯誤與 0 Console error。
 
+### 3.6 Phase 2A 開發期細節確認（v2.1.1）
+1. 被破壞魔法摧毀之棋子沿用標準 `death` 動畫＋餘燼灰燼粒子（AI 施法於彈窗最後 0.15s 起播），不另增火焰專屬特效。
+2. 獅鷲突騎吃子獲得護甲沿用統一護甲光環顯示，不另增專屬獲甲動畫。
+3. 士兵升變落格後直接替換為標準皇后人形，不另增過場動畫。
+4. 冰霜區內荒原獵手無法射擊時僅不顯示射擊目標格，不額外顯示提示條。
+5. 外部 `.glb` 之 Draco 解碼器自託管至 `public/draco/` 並於 `manifest.draco.decoderPath` 指定本機路徑；**不納入 SW 預快取**（採 runtime 快取策略，待實際載入 Draco `.glb` 時再快取，不增加首次 PWA 安裝體積且杜絕外部 CDN 請求）。
+
 ---
 
-## 4. 為 Phase 2B（Google Stitch UI 套版）預留之解耦規格
-- 建立集中式主題權杖檔（如 `src/styles/theme.css`），統一管理背景、羊皮紙文字、古銅金框線、血紅封印、法印藍、卡片稀有度邊框、字體家族與圓角陰影變數。
-- UI 元件（`src/ui/`）僅透過 Props / Store / `t()` 存取狀態與多語文字，不得將 3D 動畫邏輯或核心規則耦合進畫面元件，讓 Phase 2B 導入 Stitch 設計稿時可快速替換外觀層。
+## 4. Phase 2B：Google Stitch UI 設計系統與全 6 頁視覺升級規格（已核准）
+
+> **原始設計來源**：主人提供之 `C:\work\ashen-crown\stitch_ashen_crown_battlefield_hud.zip`（內含 `code.html`、`screen.png` 與 `images/image_1.png`～`image_7.png`）。主人已拍板：**對局 HUD 1:1 還原 Stitch 設計，並以同套設計系統統一升級其餘 5 個畫面，緊接於 Phase 2A 後連續實作，合併進行一次完整 v2.0 QA 驗收。**
+
+### 4.1 集中式設計權杖（`src/styles/theme.css` 與 Tailwind 設定）
+完整沿用 Stitch `code.html` 定義之暗黑中世紀權杖：
+- **表面層級**：`#0D0D11`（最深底層面板）、`#121318`（黑曜石主底）、`#1A1B20`（鍛鐵按鈕／標籤）、`#1B1410`（陳年橡木卡片／播報底）、`#2F3036`（高層次容器）、`#372F22`（暖古銅深層）。
+- **強調與語意色**：古銅暗金 `#C89B3C`（主框線／傳說／選中／確認按鈕，文字 `#261900`）、血紅封印 `#8C1D18`（回合膠囊／危險／已領取印記，文字 `#FFDAD5`）、法印秘藍 `#3B82F6`（魔力符石／冰霜／法力角標）、藍寶稀有 `#2573E6`、灰鐵普通 `#5E5E64`、羊皮紙主文 `#E6D5B8`、石岩副文 `#D2C5B1`、邊框 `#4E4637` / `#807665`。
+- **圓角與微動效**：按鈕與標籤 `rounded-sm (4px)`、面板與塔羅卡 `rounded-md (6-8px)`、回合膠囊 `rounded-full`；過渡 `press: 100ms ease-out`、`card-lift: 180ms cubic-bezier(0.2, 0, 0, 1)`、`toast-fade: 240ms ease-in-out`。
+- **嚴守離線 PWA 零外部請求**：**禁止**引入 Stitch 原始檔內的 Tailwind CDN、Google Fonts CDN 與 Material Symbols CDN；全部圖示改為本機內嵌精簡 SVG（承襲 Material Symbols Outlined 線條語彙），字體維持 §3.5 規定之本機離線跨平台五語字體堆疊。
+
+### 4.2 Stitch 插畫素材壓縮與導入規範（`public/assets/ui/`）
+將壓縮檔內 7 張高解析 PNG 轉檔壓縮為輕量 `.webp` 放入 `public/assets/ui/`（單張卡片插畫 ≤ 45 KB、背景圖 ≤ 160 KB、總計 ≤ 450 KB），並納入 SW 預快取；**嚴禁將原始 12MB `stitch_ashen_crown_battlefield_hud.zip` 提交進 Git**（建議於 `.gitignore` 忽略或整理完移出 repo）：
+- `image_1.png` → `public/assets/ui/tavern-bg.webp`（主選單／酒館大廳暗黑燭光戰桌背景）
+- `image_2.png` → `public/assets/ui/boss-veteran.webp`（對局頭目圓形肖像：巴倫／哈根與預設頭目肖像）
+- `image_3.png` → `public/assets/ui/card-s_frost.webp`（`s_frost` 刺骨冰霜卡面）
+- `image_4.png` → `public/assets/ui/card-s_fog.webp`（`s_fog` 蔽日濃霧卡面）
+- `image_5.png` → `public/assets/ui/card-s_rain.webp`（`s_rain` 傾盆大雨卡面）
+- `image_6.png` → `public/assets/ui/card-s_scorch.webp`（`s_scorch` 焦土審判卡面，亦可用作酒館卡包火漆封印徽章）
+- `image_7.png` → `public/assets/ui/card-s_aegis.webp`（`s_aegis` 護壁印記卡面）
+- 其餘未附圖之卡牌延續既有暗黑中世紀紋章 SVG，置於完全相同之 Stitch 卡框與深底藝術窗內，確保 22 張卡視覺一致。
+
+### 4.3 全 6 頁視覺與響應式升級細則
+1. **3D 對局 HUD（1:1 還原 Stitch 設計）**：
+   - **頂部精簡 HUD 條**（`bg-[#0D0D11]/90 border-[#4E4637]`）：左側圓形金框頭目肖像＋名稱＋**45° 旋轉菱形秘藍魔力符石**（含 `tabular-nums` 如 `4/6`）＋血紅金邊回合膠囊；中左方天氣倒數標籤（冰晶／濃霧／暴雨圖示＋`2T`）；右側 5 顆鍛鐵方形按鈕（重置視角、畫質 High/Eco、音效、語系或設定、選單／認輸）。iPhone `390×844` 下對照 Stitch 響應規則隱藏按鈕文字僅留清晰圖示（或將語系併入設定彈窗），嚴格維持零折行重疊與 8 欄棋盤完整可視。
+   - **單行羊皮紙浮動戰況條**：置於頂部 HUD 正下方，陳橡木半透明底（`bg-[#1B1410]/90`）＋古銅金捲軸圖示＋可關閉按鈕，內容完全走 §2.3 結構化 5 語播報。
+   - **底部魔力條與 5 張塔羅手牌列**：左側菱形魔力符石＋右側古銅金階段提示；手牌採 Stitch 塔羅卡元件（`border-2` 依稀有度分鐵灰／藍寶／古銅金、左上圓形魔力角標、右上稀有度標籤、中框插畫、Serif 標題與精簡效果標籤；點選上浮 `-translate-y-2 shadow-2xl` 並展開雙欄古銅金 `Cast`／暗鐵 `Cancel` 按鈕；iPhone `390×844` 支援流暢橫向捲動 `snap-x` 與 `env(safe-area-inset-bottom)` 保護，絕不左右裁切）。
+   - **文案規範**：一律保留我們真實 v2.0 遊戲規則、22 張卡池與 5 語翻譯，**不可**使用 Stitch 稿內示意文案（如 `Halve melee`、`Lord Vaelen`）。
+2. **主選單（MainMenu / Tavern Hub）**：採用 `tavern-bg.webp` 搭配四周暗角漸層、古銅金浮雕遊戲標題、頂部金幣袋與 5 語切換鈕、鍛鐵金邊中世紀戰旗式主按鈕（觸控高度 ≥ 48px）。
+3. **酒館戰役地圖（CampaignScreen）**：委託契約板風格，5 位頭目卡片採陳橡木底＋古銅金框＋肖像徽章＋星等＋特色標籤＋首勝獎勵與血紅火漆「已領取」印章。
+4. **牌組編隊頁（DeckBuilder）**：頂部黏性古銅金統御進度條（`x / 20`）與魔法計數（`x / 10`）；16 槽位棋盤編隊格與 10 張魔法選牌列表全面共用 Stitch 塔羅卡元件與鍛鐵分頁鈕。
+5. **酒館抽卡頁（TavernPacks）**：以暗皮革＋古銅金框＋火漆封印呈現 100 金幣卡包與 6 包傳說保底進度條，開包 3 張卡直接複用 Stitch 塔羅卡翻牌發光特效與重複退金幣徽章。
+6. **規則與卡牌圖鑑（CodexModal）**：中世紀典籍彈窗風格，分頁篩選「核心規則與天氣／10 張特殊兵種／12 張魔法天氣」，全卡面共用 Stitch 塔羅卡視覺。
 
 ---
 
-## 5. 建議開發里程碑與 `nono` 驗收清單（Phase 2A）
+## 5. 開發里程碑與 `nono` 驗收清單（v2.0 完整版：Phase 2A ＋ 2B）
 
-### 5.1 開發里程碑（交由 `fox` 於新分支 `v2-phase2a` 實作）
-- **M4（五國語系 i18n ＋ 結構化播報 ＋ 主題權杖抽離）**：完成 `src/i18n/` 5 語字典、自動偵測、即時切換、存檔相容、結構化戰鬥播報與 `src/styles/theme.css`，Vitest 語系鍵值一致性測試 100% 通過。
-- **M5（3D 關節人形 16 兵種 ＋ 真實移動／攻擊動作狀態機 ＋ 骨骼 `.glb` 管線）**：完成 16 種關節人形與騎兵／石魔造型、油畫質感 PBR 貼圖、6 狀態動作機（含破盾格擋撤退、荒原獵手射箭與倒地消散）、`SkeletonUtils`＋`AnimationMixer` 管線、`animationSpeed` 設定與文件更新（含同步本規格書至 `doc/spec/ashen-crown-v2-design.md`）。
+### 5.1 開發里程碑（交由 `fox` 連續實作後統一交付 `nono` 驗收）
+- **M4（五國語系 i18n ＋ 結構化播報 ＋ 主題權杖）**：完成 `src/i18n/` 5 語字典、自動偵測、即時切換、存檔相容、結構化戰鬥播報與 `src/styles/theme.css`，Vitest 語系鍵值一致性測試 100% 通過。
+- **M5（3D 關節人形 16 兵種 ＋ 真實移動／攻擊動作狀態機 ＋ 骨骼 `.glb` 管線）**：完成 16 種關節人形與騎兵／石魔造型、油畫質感 PBR 貼圖、6 狀態動作機（含重疊時間軸 ≤ 0.95s、破盾格擋撤退、荒原獵手射箭與倒地消散）、`SkeletonUtils`＋`AnimationMixer` 管線、`animationSpeed` 設定。
+- **M6（Phase 2B Stitch UI 全 6 頁視覺升級與 WebP 插畫整合）**：於 Phase 2A 完成後接續將 Stitch 設計系統 1:1 套用於對局 HUD 並統一延伸升級其餘 5 頁，轉檔壓縮 7 張 WebP 素材至 `public/assets/ui/`，移除原始 `.zip` 免入版控，同步更新 `doc/spec/ashen-crown-v2-design.md` 與 `doc/README.md`。
 
-### 5.2 測試工程師（`nono`）Phase 2A 驗收清單
+### 5.2 測試工程師（`nono`）v2.0 完整驗收清單（Phase 2A ＋ 2B 合併一次驗收）
 1. **既有功能零回歸**：
    - `tsc`、`eslint`、`npm run build` 零警告通過；Vitest 原有 196 項規則與 AI 測試全數通過。
    - Playwright 原有 62 項跨裝置（桌面、iPad、iPhone 390）與離線 PWA 測試全數通過。
 2. **五國語系驗收（Vitest + Playwright）**：
-   - Vitest 驗證 `en`、`zh-TW`、`ja`、`ko`、`vi` 鍵值 100% 一致、無空字串、無遺漏插值變數、無殘留硬編碼中文；驗證舊版 `v1` 存檔載入與 `locale` 自動偵測／持久化。
-   - Playwright 逐一於 **5 種語系** 下檢查主選單、對局 HUD（含 5 張手牌與 3 天氣標籤）、牌組編隊頁、酒館抽卡與圖鑑於 **桌面 `1280×800`、iPad `1024×768`、iPhone `390×844`** 均無文字裁切、元素重疊或水平爆版（重點檢核 `en` 與 `vi` 長字串）。
-   - 驗證對局進行中切換語系，棋盤狀態與回合不中斷且所有文字與播報立即切換。
-3. **3D 關節人形與動作演出驗收（Vitest + Playwright）**：
-   - Vitest 驗證動作狀態機狀態轉換（移動 `walk`、近戰吃子 `attack_melee` → `death`、有甲敵棋 `attack_melee` → `block` + 攻擊方退回原格、荒原獵手 `attack_ranged` 箭矢飛行、`isAnimating` 鎖定解除）及 `manifest.json` v2 `animations` 解析與 fallback。
-   - Playwright 驗證移動、吃子、破盾與遠程射擊流程皆正確完成且不卡死輸入，擷取桌面與 iPhone 390 新版 3D 人形棋盤及戰鬥中截圖留存報告，確認 **0 Console / Page / WebGL errors**。
+   - Vitest 驗證 `en`、`zh-TW`、`ja`、`ko`、`vi` 鍵值 100% 一致、無空字串、無遺漏插值變數、無殘留硬編碼中文或 Stitch 示意文案；驗證舊版 `v1` 存檔載入與 `locale`／`animationSpeed` 修復與持久化。
+   - Playwright 逐一於 **5 種語系** 下檢查新版 Stitch UI 全部 6 頁於 **桌面 `1280×800`、iPad `1024×768`、iPhone `390×844`** 均無文字裁切、元素重疊或水平爆版（重點檢核 `en` 與 `vi` 長字串）。
+   - 驗證對局進行中切換語系，棋盤狀態與回合不中斷且已顯示之播報立即完整重譯。
+3. **3D 關節人形、動作演出與 Stitch UI 視覺驗收（Vitest + Playwright）**：
+   - Vitest 驗證動作狀態機狀態轉換、重疊時間軸 ≤ 0.95s、中途認輸作廢動畫、三角面數分級與總上限（步兵 ≤ 550／騎兵 ≤ 850／滿盤 ≤ 18,000）及 `manifest.json` v2 解析與 fallback。
+   - Playwright 驗證移動、吃子、破盾退回與荒原獵手遠程射擊不卡死，確認所有 WebP 插畫載入成功、離線 PWA 模式 0 外部請求失敗、確認 repo 未納入原始 `.zip` 壓縮檔，擷取桌面與 iPhone 390 新版 Stitch UI（對局 HUD、主選單、編隊、抽卡）與 3D 人形戰鬥截圖，確認 **0 Console / Page / WebGL errors**。

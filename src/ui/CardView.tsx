@@ -18,7 +18,7 @@ export function CardView({
       type="button"
       data-testid={testId}
       onClick={onClick}
-      className={`relative flex shrink-0 flex-col overflow-hidden rounded-md bg-gradient-to-br from-ac-parchment to-[var(--ac-parchment-deep)] text-left text-ac-ink transition-transform ${big ? 'h-64 w-44 p-3' : 'h-28 w-[68px] p-1 sm:h-36 sm:w-24 sm:p-1.5'} ${selected ? '-translate-y-2' : ''} ${disabled ? 'opacity-55' : ''}`}
+      className={`relative flex shrink-0 flex-col overflow-hidden rounded-md bg-gradient-to-br from-ac-parchment to-[var(--ac-parchment-deep)] text-left text-ac-ink transition-transform ${big ? 'h-64 w-44 p-3' : 'h-28 w-[68px] p-1 sm:h-44 sm:w-24 sm:p-1.5'} ${selected ? '-translate-y-2' : ''} ${disabled ? 'opacity-55' : ''}`}
       style={{ border: `3px solid ${RARITY_BORDER[c.rarity]}`, boxShadow: selected ? 'var(--ac-shadow-glow)' : 'var(--ac-shadow-card)' }}
     >
       <span className="absolute -left-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-ac-panel bg-ac-arcane text-xs font-bold text-white">
