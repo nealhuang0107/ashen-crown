@@ -43,7 +43,8 @@ function Bridge({ resetTick }: { resetTick: number }) {
   const insets = useGameStore((st) => st.hudInsets);
   const free = Math.max(1, size.height - insets.top - insets.bottom);
   // HUD 遮擋越多，鏡頭略為拉遠（上限 1.3×），並把畫面中心移到兩個 HUD 之間
-  const fit = Math.min(1.3, Math.max(1, (size.height * 0.8) / free));
+  // 直向（手機）以寬度為限制，不需額外拉遠；橫向才依高度遮擋拉遠
+  const fit = size.width >= size.height ? Math.min(1.3, Math.max(1, (size.height * 0.8) / free)) : 1;
   const scale = cameraDistanceScale(size.width / size.height) * fit;
   useEffect(() => {
     const dy = Math.round((insets.bottom - insets.top) / 2);

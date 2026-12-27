@@ -29,7 +29,7 @@ async function freezeAndShoot(page: Page, t: number, name: string, project: stri
     st.setState({ anim: { ...a, freezeAt: tt } });
   }, t);
   await page.waitForTimeout(350);
-  await page.screenshot({ path: `doc/screenshots/v2/${name}-${project}.png` });
+  await page.screenshot({ path: `doc/screenshots/v2/${name}-${project}.jpg`, type: 'jpeg', quality: 82, scale: 'css' });
 }
 const holdOn = (page: Page, ms: number) => page.evaluate((v) => ((window as never as Win).__ashenTiming.holdMs = v), ms);
 async function release(page: Page) {

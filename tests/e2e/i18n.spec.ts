@@ -3,7 +3,7 @@ import { LOCALES, auditLayout, overlap, seedLocale, setHand, setWeather, startGa
 
 const BTNS = ['btn-reset-view', 'btn-quality', 'btn-mute', 'btn-settings', 'btn-resign'];
 const inside = (inner: Rect, outer: Rect) => inner.x >= outer.x - 0.5 && inner.y >= outer.y - 0.5 && inner.x + inner.width <= outer.x + outer.width + 0.5 && inner.y + inner.height <= outer.y + outer.height + 0.5;
-const shot = (page: Page, name: string, project: string) => page.screenshot({ path: `doc/screenshots/v2/${name}-${project}.png` });
+const shot = (page: Page, name: string, project: string) => page.screenshot({ path: `doc/screenshots/v2/${name}-${project}.jpg`, type: 'jpeg', quality: 82, scale: 'css' });
 /** 截圖：桌面與 iPhone 各語系都留存；iPad 只留英文（其餘語系僅做版面檢查） */
 const keepShot = (project: string, loc: Loc) => project !== 'ipad' || loc === 'en';
 
