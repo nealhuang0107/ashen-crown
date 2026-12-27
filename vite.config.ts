@@ -53,7 +53,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['tests/engine/**/*.test.ts', 'tests/store/**/*.test.ts', 'tests/meta/**/*.test.ts'],
+    include: ['tests/engine/**/*.test.ts', 'tests/store/**/*.test.ts', 'tests/meta/**/*.test.ts', 'tests/i18n/**/*.test.ts', 'tests/scene/**/*.test.ts'],
     environment: 'node',
     testTimeout: 60000,
   },
