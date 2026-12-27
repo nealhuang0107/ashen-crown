@@ -126,7 +126,10 @@ const tmpS = new THREE.Vector3();
 function mergeJoint(parts: Part[]): Partial<Record<Bucket, THREE.BufferGeometry>> {
   const by: Partial<Record<Bucket, THREE.BufferGeometry[]>> = {};
   for (const p of parts) {
-    const g = p.g.clone();
+    // 統一為 non-indexed：indexed 與 non-indexed 幾何混合時 mergeGeometries 會失敗
+    const src = p.g.clone();
+    const g = src.index ? src.toNonIndexed() : src;
+    if (g !== src) src.dispose();
     tmpE.set(...(p.r ?? [0, 0, 0]));
     tmpQ.setFromEuler(tmpE);
     tmpV.set(...(p.p ?? [0, 0, 0]));
@@ -143,7 +146,9 @@ function mergeJoint(parts: Part[]): Partial<Record<Bucket, THREE.BufferGeometry>
   const out: Partial<Record<Bucket, THREE.BufferGeometry>> = {};
   for (const k of Object.keys(by) as Bucket[]) {
     const list = by[k]!;
-    out[k] = mergeGeometries(list, false) ?? list[0];
+    const merged = mergeGeometries(list, false);
+    if (!merged) throw new Error(`mergeGeometries failed for bucket ${k}`);
+    out[k] = merged;
     list.forEach((g) => g.dispose());
   }
   return out;

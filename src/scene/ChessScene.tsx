@@ -12,6 +12,7 @@ import { PieceActor } from './PieceActor';
 import { CombatFx } from './CombatFx';
 import { WeatherEffects } from './WeatherEffects';
 import { squareToWorld } from './coords';
+import { fitScale } from './viewFit';
 import { CAMERA_FOV, CAMERA_OFFSET, CAMERA_TARGET, cameraDistanceScale, combatParticleBudget, dprFor, shadowsFor } from './perf';
 
 const CAST_COLOR: Record<string, string> = {
@@ -41,11 +42,9 @@ function Bridge({ resetTick }: { resetTick: number }) {
   const controls = useRef<OrbitControlsImpl>(null);
   // 依長寬比拉遠鏡頭，確保直向視窗也能完整看到 8 欄；resize 時重新套用並記錄為「重置視角」基準
   const insets = useGameStore((st) => st.hudInsets);
-  const free = Math.max(1, size.height - insets.top - insets.bottom);
-  // HUD 遮擋越多，鏡頭略為拉遠（上限 1.3×），並把畫面中心移到兩個 HUD 之間
-  // 直向（手機）以寬度為限制，不需額外拉遠；橫向才依高度遮擋拉遠
-  const fit = size.width >= size.height ? Math.min(1.3, Math.max(1, (size.height * 0.8) / free)) : 1;
-  const scale = cameraDistanceScale(size.width / size.height) * fit;
+  // 取景：依上下 HUD 高度找出最小拉遠倍率，使第 1～8 列完整位於兩個 HUD 之間
+  const baseScale = cameraDistanceScale(size.width / size.height);
+  const scale = baseScale * (insets.top + insets.bottom > 0 ? fitScale(size.width, size.height, insets.top, insets.bottom, baseScale).k : 1);
   useEffect(() => {
     const dy = Math.round((insets.bottom - insets.top) / 2);
     const cam = camera as THREE.PerspectiveCamera;

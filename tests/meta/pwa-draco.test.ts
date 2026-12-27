@@ -46,3 +46,20 @@ describe('Draco 解碼器自託管（規格 v2.1.1 §3.6）', () => {
     expect(precache).toMatch(/assets\/ui\/tavern-bg\.webp/);
   });
 });
+
+describe('Draco runtime caching 可被序列化（BUG-V2-01）', () => {
+  it('urlPattern 函式不引用模組外識別字（Workbox 以 toString 原樣寫入 sw.js）', () => {
+    const rule = workboxOptions.runtimeCaching.find((r) => r.options.cacheName === 'draco-decoders')!;
+    const code = rule.urlPattern.toString();
+    expect(code).not.toContain('DRACO_PATH_PREFIX');
+    // 以 new Function 在隔離環境執行：不依賴外部變數仍可運作
+    const fn = new Function(`return (${code})`)() as (a: { url: URL }) => boolean;
+    expect(fn({ url: new URL('http://x/draco/draco_wasm_wrapper.js') })).toBe(true);
+    expect(fn({ url: new URL('http://x/other.js') })).toBe(false);
+  });
+  it('dist/sw.js（若已建置）不含 DRACO_PATH_PREFIX 未定義識別字', () => {
+    const sw = path.resolve('dist/sw.js');
+    if (!fs.existsSync(sw)) return;
+    expect(fs.readFileSync(sw, 'utf8')).not.toContain('DRACO_PATH_PREFIX');
+  });
+});

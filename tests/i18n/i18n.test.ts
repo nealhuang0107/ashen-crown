@@ -138,3 +138,17 @@ describe('不得沿用 Stitch 稿的示意文案（規格 §4.3）', () => {
     expect(hits).toEqual([]);
   });
 });
+
+describe('UI 顯示文字不可出現內部鍵名或 (Row n)（BUG-V2-04）', () => {
+  it('五語字典值沒有 rook_a 類槽位鍵名，也沒有 Row 1／Row 2', () => {
+    const bad: string[] = [];
+    for (const l of LOCALES) for (const [k, v] of Object.entries(DICTS[l])) {
+      if (/\b(rook|knight|bishop|queen|king|pawn)_[a-h]\b/.test(v) || /Row\s*\d/i.test(v)) bad.push(`${l}:${k}`);
+    }
+    expect(bad).toEqual([]);
+  });
+  it('編隊槽位提示以在地化名稱呈現', () => {
+    expect(translate('zh-TW', 'deck.slotPick', { slot: 'rook', file: 'A' })).toBe('槽位：城堡（A）— 選擇兵種');
+    expect(translate('en', 'deck.slotPick', { slot: 'rook', file: 'A' })).toBe('Slot: Rook (A) — choose a unit');
+  });
+});

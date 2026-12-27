@@ -84,3 +84,12 @@ test.describe('對局（真實 WebGL 畫布）', () => {
     await expect(page.getByTestId('hud-turn')).toContainText('你的回合');
   });
 });
+
+test('[BUG-V2-02] 戰役第 4 關哈根（2 隻石魔）：零 Console／Page error', async ({ page }) => {
+  const errors = watchErrors(page);
+  await startGame(page, 'hagen');
+  await page.waitForTimeout(2500);
+  const golems = await page.evaluate(() => (window as never as { __ashenStore: { getState: () => { game: { board: ({ unitId: string | null } | null)[] } } } }).__ashenStore.getState().game.board.filter((p) => p?.unitId === 'u_golem').length);
+  expect(golems).toBe(2);
+  expect(errors).toEqual([]);
+});

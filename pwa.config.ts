@@ -13,7 +13,7 @@ export const workboxOptions = {
   cleanupOutdatedCaches: true,
   runtimeCaching: [
     {
-      urlPattern: ({ url }: { url: URL }) => url.pathname.startsWith(DRACO_PATH_PREFIX),
+      urlPattern: ({ url }: { url: URL }) => url.pathname.startsWith('/draco/'),
       handler: 'CacheFirst' as const,
       options: { cacheName: 'draco-decoders', expiration: { maxEntries: 8 }, cacheableResponse: { statuses: [0, 200] } },
     },

@@ -118,3 +118,30 @@ test('[BUG-05] 預設視角下棋盤真的有畫出來（不是被霧／遠裁�
   }, shot.toString('base64'));
   expect(mean).toBeGreaterThan(22);
 });
+
+/** BUG-V2-03：預設視角下第 1～8 列完整位於上下 HUD 之間（橫向 desktop／iPad；en、vi） */
+for (const loc of ['en', 'vi'] as const) {
+  for (const scenario of ['0 天氣', '3 天氣', '3 天氣＋展開說明', '播報條顯示'] as const) {
+    test(`[BUG-V2-03] ${loc} ${scenario}：第 1～8 列不被上下 HUD 遮擋`, async ({ page }) => {
+      const { seedLocale } = await import('./helpers');
+      await seedLocale(page, loc);
+      await startGame(page);
+      if (scenario.startsWith('3')) await setWeather(page, 3);
+      if (scenario.includes('展開')) await page.getByTestId('hud-weather').locator('button').first().click();
+      if (scenario === '播報條顯示') await expect(page.getByTestId('hud-log')).toBeVisible();
+      await page.waitForTimeout(800);
+      const m = await page.evaluate(() => {
+        const proj = (window as never as { __ashenProject: (n: number) => { y: number } }).__ashenProject;
+        const q = (id: string) => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect();
+        const toast = document.querySelector('[data-testid="hud-log"]')?.parentElement?.getBoundingClientRect();
+        const topBottom = Math.max(q('hud-top')?.bottom ?? 0, toast?.bottom ?? 0);
+        const bottomTop = q('hud-mana-bar')?.top ?? window.innerHeight;
+        const rank8 = Math.min(...Array.from({ length: 8 }, (_, i) => proj(56 + i).y));
+        const rank1 = Math.max(...Array.from({ length: 8 }, (_, i) => proj(i).y));
+        return { rank8, rank1, topBottom, bottomTop };
+      });
+      expect(m.rank8, `第 8 列 y=${m.rank8} 應在上方 HUD 底 ${m.topBottom} 之下`).toBeGreaterThanOrEqual(m.topBottom);
+      expect(m.rank1, `第 1 列 y=${m.rank1} 應在魔力條頂 ${m.bottomTop} 之上`).toBeLessThanOrEqual(m.bottomTop);
+    });
+  }
+}

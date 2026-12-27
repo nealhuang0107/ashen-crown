@@ -59,3 +59,18 @@ test('PWA：manifest 與圖示可取得；service worker 安裝後離線重新�
   await context.setOffline(false);
   expect(errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(e))).toEqual([]);
 });
+
+test('[BUG-V2-01] SW runtime 快取：fetch /draco/draco_wasm_wrapper.js 後 draco-decoders 快取有該項', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.reload();
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  const sw = await (await page.request.get('/sw.js')).text();
+  expect(sw).not.toContain('DRACO_PATH_PREFIX');
+  const status = await page.evaluate(async () => (await fetch('/draco/draco_wasm_wrapper.js')).status);
+  expect(status).toBe(200);
+  await expect.poll(() => page.evaluate(async () => {
+    if (!(await caches.has('draco-decoders'))) return [];
+    return (await (await caches.open('draco-decoders')).keys()).map((r) => new URL(r.url).pathname);
+  }), { timeout: 10_000 }).toContain('/draco/draco_wasm_wrapper.js');
+});

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { CHARACTER_KEYS, characterKey, getCharacterDef, isMountedKey } from '../../src/scene/character/defs';
-import { RING_TRIANGLES, countObjectTriangles, instantiate, triangleCount } from '../../src/scene/character/kit';
+import { RING_TRIANGLES, countObjectTriangles, instantiate, mergedFor, triangleCount } from '../../src/scene/character/kit';
 import { UNIT_CARDS } from '../../src/engine/cards';
 
 const MAX_FOOT = 550;
@@ -56,5 +56,41 @@ describe('三角形數（規格 §3.5-5）：步兵／法師／領袖 ≤ 550、
     const worstMounted = Math.max(...CHARACTER_KEYS.filter(isMountedKey).map((k) => tri(k)));
     // 32 顆：4 騎兵（2 顆騎士槽 × 2 方）＋ 28 顆步行系，皆取最大值
     expect(4 * worstMounted + 28 * worstFoot).toBeLessThanOrEqual(MAX_BOARD);
+  });
+});
+
+describe('幾何合併（BUG-V2-02）：全部 16 種角色合併成功、零 console.error', () => {
+  it('mergedFor 對 16 種 × 2 陣營皆成功，且無 console.error／stderr', async () => {
+    const { vi } = await import('vitest');
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    for (const key of CHARACTER_KEYS) for (const f of ['w', 'b'] as const) {
+      const d = getCharacterDef(key, f);
+      const merged = mergedFor(d, f);
+      for (const j of d.joints) {
+        const geos = merged.get(j.name)!;
+        const expectKinds = new Set(j.parts.map((p) => (p.m === 'metal' ? 'metal' : p.m === 'glow' ? 'glow' : 'soft')));
+        expect(Object.keys(geos).sort(), `${key}.${j.name}`).toEqual([...expectKinds].sort());
+        for (const g of Object.values(geos)) expect(g!.getAttribute('position').count, `${key}.${j.name}`).toBeGreaterThan(0);
+      }
+    }
+    expect(err).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+    err.mockRestore();
+    warn.mockRestore();
+  });
+  it('石魔保留上軀幹巨岩與上臂：torso／armL／armR 幾何三角形數足夠，且 ≤ 550（含環）', () => {
+    const d = getCharacterDef('u_golem', 'w');
+    const m = mergedFor(d, 'w');
+    const tri = (j: string) => Object.values(m.get(j)!).reduce((n, g) => n + g!.getAttribute('position').count / 3, 0);
+    expect(tri('torso')).toBeGreaterThanOrEqual(12 + 36 + 12 + 12); // 軀幹箱＋巨岩十二面體＋兩塊符文
+    expect(tri('armL')).toBeGreaterThanOrEqual(36 + 10);
+    expect(triangleCount(d, 'w') + RING_TRIANGLES).toBeLessThanOrEqual(550);
+  });
+  it('哈根關配置（2 石魔＋2 獅鷲）與滿盤總面數 ≤ 18,000', () => {
+    const tri = (k: string, f: 'w' | 'b') => triangleCount(getCharacterDef(k, f), f) + RING_TRIANGLES;
+    const hagen = ['u_golem', 'std_knight', 'std_bishop', 'std_queen', 'std_king', 'std_bishop', 'std_knight', 'u_golem', ...Array(8).fill('std_pawn')].map((k, i) => (i === 1 || i === 6 ? 'u_gryphon' : k));
+    const total = hagen.reduce((n, k) => n + tri(k, 'b') + tri(k === 'u_gryphon' ? 'std_knight' : k, 'w'), 0);
+    expect(total).toBeLessThanOrEqual(18000);
   });
 });

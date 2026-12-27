@@ -218,3 +218,17 @@ test('主題權杖（theme.css）：CSS 變數存在，字體堆疊無外部字�
   expect(colors.after).not.toBe(colors.before);
   expect(requests.filter((u) => !u.startsWith('http://localhost'))).toEqual([]);
 });
+
+test('[BUG-V2-04] 編隊頁不顯示內部槽位鍵名或 (Row n)（5 語）', async ({ page }) => {
+  for (const loc of LOCALES) {
+    await page.addInitScript(() => localStorage.removeItem('ashen_crown_save_v1'));
+    await seedLocale(page, loc);
+    await page.goto('/');
+    await page.getByTestId('menu-deck').click();
+    await page.getByTestId('slot-rook_a').click();
+    const text = await page.getByTestId('deck-screen').innerText();
+    expect(text, loc).not.toMatch(/\b(rook|knight|bishop|queen|king|pawn)_[a-h]\b/);
+    expect(text, loc).not.toMatch(/Row\s*\d/);
+    await page.evaluate(() => localStorage.removeItem('ashen_crown_save_v1'));
+  }
+});

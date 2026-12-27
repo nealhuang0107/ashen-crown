@@ -48,7 +48,7 @@ export function validateUnitSlots(
       errors.push(msg('deck.err.notUnit', { card: id }));
       continue;
     }
-    if (card.slot !== key.split('_')[0]) errors.push(msg('deck.err.slotMismatch', { card: id, slotKey: key }));
+    if (card.slot !== key.split('_')[0]) errors.push(msg('deck.err.slotMismatch', { card: id, slot: key.split('_')[0], file: key.split('_')[1] ?? '' }));
     counts[id] = (counts[id] ?? 0) + 1;
   }
   for (const [id, n] of Object.entries(counts)) {

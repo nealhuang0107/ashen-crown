@@ -80,7 +80,7 @@ export function DeckBuilder() {
           <div className="mb-4 grid grid-cols-4 gap-1 sm:grid-cols-8">{PAWNS.map(slotBtn)}</div>
           {sel ? (
             <div>
-              <div className="mb-2 text-sm">{t('deck.slotPick', { slotKey: sel })}</div>
+              <div className="mb-2 text-sm">{t('deck.slotPick', { slot: sel.split('_')[0], file: (sel.split('_')[1] ?? '').toUpperCase() })}</div>
               <div className="flex flex-wrap items-end gap-3">
                 <button data-testid="unit-option-standard" className={`${forged} self-stretch`} onClick={() => setSlots({ ...slots, [sel]: null })}>{t('deck.optStandard')}</button>
                 {eligibleUnits(save, slots, sel).map(({ card, ok }) => (
