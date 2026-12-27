@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { execSync } from 'node:child_process';
 
 const UI = path.resolve('public/assets/ui');
 const EXPECTED = ['tavern-bg.webp', 'boss-veteran.webp', 'card-s_frost.webp', 'card-s_fog.webp', 'card-s_rain.webp', 'card-s_scorch.webp', 'card-s_aegis.webp'];
@@ -25,18 +26,11 @@ describe('Stitch 插畫素材（public/assets/ui，規格 §4.2）', () => {
     const files = fs.readdirSync(UI);
     expect(files.sort()).toEqual([...EXPECTED].sort());
   });
-  it('repo 內沒有 Stitch 原始 zip／原始大圖，且 .gitignore 忽略 stitch_*.zip', () => {
-    const bad: string[] = [];
-    const walk = (dir: string) => {
-      for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
-        if (['node_modules', '.git', 'dist', 'test-results', 'playwright-report'].includes(d.name)) continue;
-        const p = path.join(dir, d.name);
-        if (d.isDirectory()) walk(p);
-        else if (/^stitch_.*\.zip$/i.test(d.name) || /^image_[1-7]\.png$/i.test(d.name) || /^code\.html$/i.test(d.name)) bad.push(p);
-      }
-    };
-    walk(path.resolve('.'));
+  it('Git 追蹤檔案中沒有 Stitch 原始 zip／原始大圖，且 .gitignore 忽略 stitch_*.zip（工作目錄允許有被忽略的本機 zip）', () => {
+    const tracked = execSync('git ls-files', { encoding: 'utf8' }).split('
+').filter(Boolean);
+    const bad = tracked.filter((f) => /(^|/)stitch_.*.zip$/i.test(f) || /(^|/)image_[1-7].png$/i.test(f) || /(^|/)code.html$/i.test(f));
     expect(bad).toEqual([]);
-    expect(fs.readFileSync('.gitignore', 'utf8')).toMatch(/stitch_\*\.zip/);
+    expect(fs.readFileSync('.gitignore', 'utf8')).toMatch(/stitch_*.zip/);
   });
 });
