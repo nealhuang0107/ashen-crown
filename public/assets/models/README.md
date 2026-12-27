@@ -16,7 +16,7 @@
 ```jsonc
 {
   "version": 2,
-  "draco": { "decoderPath": "/assets/draco/" },   // 可選：本機 Draco 解碼器目錄（含 draco_decoder.js / .wasm）
+  "draco": { "decoderPath": "/draco/" },   // 可選：自託管 Draco 解碼器目錄（預設 /draco/，內含 draco_decoder.js / .wasm）
   "models": {
     "u_gryphon": {
       "glbUrl": "/assets/models/gryphon.glb",     // null = 使用程式化關節人形

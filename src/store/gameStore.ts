@@ -148,8 +148,8 @@ export const useGameStore = create<UiState>((set, get) => {
         if (get().epoch !== epoch) return;
         const before = g;
         g = playSpell(g, action.spell);
-        const anim = startAnim(planSpell(before, g), epoch);
         set({ game: g });
+        const anim = startAnim(planSpell(before, g), epoch);
         if (timing.animate) await sleep(timing.aiSpellBannerMs - lead);
         if (get().epoch !== epoch) return;
         set({ aiBanner: null });
@@ -161,8 +161,8 @@ export const useGameStore = create<UiState>((set, get) => {
         if (get().epoch !== epoch) return;
         const before = g;
         g = playMove(g, action.move);
-        const anim = startAnim(planMove(before, action.move, g), epoch);
         set({ game: g, log: msg('log.foe.move', { opponent: oppId, from: squareName(action.move.from), to: squareName(action.move.to) }) });
+        const anim = startAnim(planMove(before, action.move, g), epoch);
         if (anim) await anim;
       }
     } finally {
@@ -207,15 +207,15 @@ export const useGameStore = create<UiState>((set, get) => {
         } else if (s.castOptions.some((t) => t.square === sq)) cast = { cardId: id, target: { square: sq } };
         if (!cast) return set({ ...clearSel() }); // 點空白處取消
         const g2 = playSpell(g, cast);
-        startAnim(planSpell(g, g2), s.epoch);
         set({ game: g2, ...clearSel(), log: msg('log.you.cast', { card: id }) });
+        startAnim(planSpell(g, g2), s.epoch);
         return;
       }
       const mv = s.selectedMoves.find((m) => m.to === sq);
       if (s.selected !== null && mv) {
         const g2 = playMove(g, mv);
-        startAnim(planMove(g, mv, g2), s.epoch);
         set({ game: g2, ...clearSel(), log: msg('log.you.move', { from: squareName(mv.from), to: squareName(mv.to) }) });
+        startAnim(planMove(g, mv, g2), s.epoch);
         afterPlayerAction();
         return;
       }
@@ -235,8 +235,8 @@ export const useGameStore = create<UiState>((set, get) => {
       // 無目標卡牌（晴空萬里、酒館密謀）直接施放
       if (casts.every((c) => Object.keys(c.target).length === 0)) {
         const g2 = playSpell(game, casts[0]);
-        startAnim(planSpell(game, g2), epoch);
         set({ game: g2, ...clearSel(), log: msg('log.you.cast', { card: cardId }) });
+        startAnim(planSpell(game, g2), epoch);
         return;
       }
       set({ castingCard: cardId, castOptions: casts.map((c) => c.target), inspectCard: null, selected: null, selectedMoves: [], swapFirst: null });

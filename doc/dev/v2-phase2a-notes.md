@@ -26,3 +26,11 @@
 ## 除錯／截圖鉤子
 
 - `window.__ashenTiming.holdMs`：演出結束後額外保持鎖定的毫秒數；`anim.freezeAt`：把演出凍結在時間軸第 t 秒。僅供 e2e 截圖使用。
+
+## M6 — Stitch UI（Phase 2B）
+
+- 權杖：`src/styles/theme.css`（表面層級、金／血紅／秘藍、稀有度邊框、字體、圓角、微動效）；Tailwind v4 以 `@theme inline` 引用。
+- 元件：`src/ui/CardView.tsx`（塔羅卡）、`BattleHUD.tsx`（1:1 還原 Stitch HUD）、`BossPortrait.tsx`、`ManaRunes.tsx`、`icons.tsx`（本機內嵌 SVG，不用 Material Symbols CDN）、`Frame.tsx`／`MainMenu.tsx`／`CampaignScreen.tsx`／`DeckBuilder.tsx`／`TavernPacks.tsx`／`CodexModal.tsx`。
+- 插畫：`public/assets/ui/*.webp`（由 `scripts/make-ui-assets.mjs` 從 Stitch PNG 轉出；原始 zip／PNG 不入版控，`.gitignore` 忽略 `stitch_*.zip`）；納入 SW 預快取。
+- 3D 與 HUD：HUD 回報上下遮擋高度（`gameStore.hudInsets`），`ChessScene` 以 `camera.setViewOffset` 把棋盤置於兩者之間；選取手牌時不更新，避免鏡頭跳動。
+- Draco：自託管 `public/draco/`，`pwa.config.ts` 排除預快取並以 runtime CacheFirst 快取。

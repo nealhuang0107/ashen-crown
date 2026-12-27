@@ -129,3 +129,12 @@ describe('原始碼：無殘留硬編碼中文／日文／韓文字串', () => {
 /** 以 Vite 的 import.meta.glob 讀取 src 原始碼（不需 Node 型別） */
 const SOURCES = import.meta.glob('/src/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const sourceFiles = () => Object.entries(SOURCES);
+
+describe('不得沿用 Stitch 稿的示意文案（規格 §4.3）', () => {
+  it('src 內沒有 Lord Vaelen／Halve melee 等示意字串（含各語系字典）', () => {
+    const banned = [/Lord Vaelen/i, /Halve (melee|ranged)/i, /Silence siege/i, /Scorch strongest/i, /Shield 1 unit/i, /Ashen Decree/i, /Arcane Ward/i, /Impenetrable Fog 1T/, /瓦倫領主/, /燼冠敕令/, /奧術結界/];
+    const hits: string[] = [];
+    for (const [f, src] of sourceFiles()) for (const b of banned) if (b.test(src)) hits.push(`${f}: ${b}`);
+    expect(hits).toEqual([]);
+  });
+});
