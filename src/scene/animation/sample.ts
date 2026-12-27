@@ -23,9 +23,9 @@ export function sampleTrack(track: PieceTrack, t: number, color: 'w' | 'b'): Pie
   const segs = track.segments;
   if (track.appearAt !== undefined && segs.length === 0) {
     const a = clamp01((t - track.appearAt) / 0.2);
-    return { state: 'idle', p: 0, t, x: 0, z: 0, yaw: rest, alpha: a, visible: a > 0 };
+    return { state: 'idle', p: 0, t, dur: 0, x: 0, z: 0, yaw: rest, alpha: a, visible: a > 0 };
   }
-  if (segs.length === 0) return { state: 'idle', p: 0, t, x: 0, z: 0, yaw: rest, alpha: 1, visible: true };
+  if (segs.length === 0) return { state: 'idle', p: 0, t, dur: 0, x: 0, z: 0, yaw: rest, alpha: 1, visible: true };
   let yaw = rest;
   let prevHeading = rest;
   for (let i = 0; i < segs.length; i++) {
@@ -34,19 +34,19 @@ export function sampleTrack(track: PieceTrack, t: number, color: 'w' | 'b'): Pie
       // 段與段之間的空檔：停在前一段終點，朝向前一段 heading
       const prev = segs[i - 1];
       if (prev) return rest_(prev.to, prevHeading, t, prev.start + prev.dur);
-      return { state: 'idle', p: 0, t: 0, x: s.from[0], z: s.from[1], yaw: rest, alpha: 1, visible: true };
+      return { state: 'idle', p: 0, t: 0, dur: 0, x: s.from[0], z: s.from[1], yaw: rest, alpha: 1, visible: true };
     }
     if (t < s.start + s.dur) return inSegment(s, t, prevHeading, rest, track);
     prevHeading = s.heading ?? prevHeading;
     yaw = prevHeading;
   }
   const last = segs[segs.length - 1];
-  if (last.state === 'death') return { state: 'death', p: 1, t: last.dur, x: last.to[0], z: last.to[1], yaw, alpha: 0, visible: false };
+  if (last.state === 'death') return { state: 'death', p: 1, t: last.dur, dur: last.dur, x: last.to[0], z: last.to[1], yaw, alpha: 0, visible: false };
   return rest_(last.to, yaw, t, last.start + last.dur, rest);
 
   function rest_(to: [number, number], from: number, now: number, since: number, target = rest): PieceSample {
     const k = smooth(clamp01((now - since) / 0.2));
-    return { state: 'idle', p: 0, t: now, x: to[0], z: to[1], yaw: lerpAngle(from, target, k), alpha: 1, visible: true };
+    return { state: 'idle', p: 0, t: now, dur: 0, x: to[0], z: to[1], yaw: lerpAngle(from, target, k), alpha: 1, visible: true };
   }
 }
 
@@ -60,7 +60,7 @@ function inSegment(s: Segment, t: number, prevHeading: number, rest: number, tra
   if (s.state === 'death') alpha = p < 0.55 ? 1 : 1 - (p - 0.55) / 0.45;
   if (track.appearAt !== undefined) alpha = clamp01((t - track.appearAt) / 0.2);
   return {
-    state: s.state, p, t: t - s.start,
+    state: s.state, p, t: t - s.start, dur: s.dur,
     x: s.from[0] + (s.to[0] - s.from[0]) * k, z: s.from[1] + (s.to[1] - s.from[1]) * k,
     yaw: s.state === 'death' ? lerpAngle(rest, heading, 1) : yaw, alpha, visible: alpha > 0.001,
   };

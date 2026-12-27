@@ -3,7 +3,7 @@ import { startGame, watchErrors } from './helpers';
 
 type Rect = { x: number; y: number; width: number; height: number };
 const overlap = (a: Rect, b: Rect) => a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
-const BTNS = ['btn-reset-view', 'btn-quality', 'btn-codex', 'btn-mute', 'btn-resign'];
+const BTNS = ['btn-reset-view', 'btn-settings', 'btn-codex', 'btn-mute', 'btn-resign'];
 
 type Store = { getState: () => { game: Record<string, unknown> & { sides: { w: Record<string, unknown> } } }; setState: (p: unknown) => void };
 

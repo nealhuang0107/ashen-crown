@@ -57,6 +57,8 @@ export interface PieceSample {
   p: number;
   /** 動作中的絕對秒數（該段已進行時間） */
   t: number;
+  /** 該段時長（秒，1× 速度；休止回傳 0） */
+  dur: number;
   x: number;
   z: number;
   yaw: number;

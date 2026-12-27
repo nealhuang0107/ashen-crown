@@ -17,7 +17,7 @@ export default defineConfig({
     // 離線／PWA 測試需要正式建置（service worker 只在 build 產物中）
     { command: 'npm run build && npm run preview -- --port 4173 --strictPort', url: 'http://localhost:4173', reuseExistingServer: true, timeout: 180_000 },
   ],
-  use: { baseURL: 'http://localhost:5173', launchOptions },
+  use: { baseURL: 'http://localhost:5173', launchOptions, locale: 'zh-TW' },
   projects: [
     { name: 'desktop', use: desktop, testIgnore: /offline/ },
     { name: 'ipad', use: ipad, testIgnore: /offline/ },

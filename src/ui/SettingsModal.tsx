@@ -36,7 +36,6 @@ export function SettingsModal({ onClose, onResetView }: { onClose: () => void; o
             <button data-testid="btn-quality" className={seg(false)} onClick={() => s.setQuality(s.quality === 'high' ? 'eco' : 'high')}>
               {t('settings.quality')}: {t(s.quality === 'high' ? 'settings.quality.high' : 'settings.quality.eco')}
             </button>
-            <button data-testid="btn-mute" className={seg(false)} onClick={s.toggleMute}>{t('battle.btn.sound', { state: t(s.muted ? 'common.off' : 'common.on') })}</button>
           </div>
         </div>
         <div className={row}>

@@ -26,3 +26,8 @@ export function cameraDistanceScale(aspect: number, fovDeg = CAMERA_FOV): number
   const need = (HALF_WIDTH * NEAR_EDGE_FACTOR) / (Math.tan((fovDeg * Math.PI) / 360) * Math.max(0.2, aspect));
   return Math.max(1, need / base);
 }
+
+/** 戰鬥特效粒子池大小：全場（天氣＋戰鬥）總粒子 ≤ MAX_PARTICLES；天氣區越多，戰鬥池越小 */
+export const COMBAT_POOL_CAP = 48;
+export const combatParticleBudget = (activeZones: number, eco: boolean): number =>
+  Math.max(0, Math.min(COMBAT_POOL_CAP, MAX_PARTICLES - totalParticles(activeZones, eco)));
